@@ -1,0 +1,122 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Robot vacuum (Tuya, local)",
+        "description": "Disable this vacuum in other Tuya integrations first if they use a local connection.",
+        "data": {
+          "name": "Name",
+          "host": "IP address",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version",
+          "map_id": "Map ID (mapId)",
+          "model": "Model (optional)",
+          "segment_names": "Room names (one per line: id=name)"
+        },
+        "data_description": {
+          "local_key": "Get it with `python -m tinytuya wizard` using your Tuya IoT Cloud project credentials.",
+          "map_id": "Leave empty to detect it the next time a room clean is started from the vendor app.",
+          "segment_names": "Example: 1=Bathroom, 2=Living room. A button is created for each room."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the vacuum. Check the IP address and protocol version.",
+      "invalid_auth": "Wrong local key or protocol version.",
+      "invalid_map_id": "The map ID must be a number."
+    },
+    "abort": {
+      "already_configured": "This vacuum is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Rooms and map",
+        "data": {
+          "map_id": "Map ID (mapId)",
+          "model": "Model (optional)",
+          "segment_names": "Room names (one per line: id=name)"
+        },
+        "data_description": {
+          "map_id": "Leave empty to detect it the next time a room clean is started from the vendor app.",
+          "segment_names": "Example: 1=Bathroom, 2=Living room. A button is created for each room."
+        }
+      }
+    },
+    "error": {
+      "invalid_map_id": "The map ID must be a number."
+    }
+  },
+  "entity": {
+    "button": {
+      "clean_room": {
+        "name": "Clean {room}"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "selectroom": "Cleaning rooms",
+          "smart": "Cleaning",
+          "zone": "Cleaning zone",
+          "pose": "Spot cleaning",
+          "part": "Partial cleaning",
+          "tocharge": "Returning to dock",
+          "goto_charge": "Returning to dock",
+          "backcharge": "Returning to dock",
+          "dustcenterworking": "Emptying dustbin",
+          "chargring": "Charging",
+          "charging": "Charging",
+          "fullcharge": "Fully charged",
+          "charge_done": "Fully charged",
+          "standby": "Standby",
+          "idle": "Idle",
+          "pause": "Paused",
+          "paused": "Paused",
+          "sleep": "Sleeping",
+          "fault": "Error",
+          "error": "Error"
+        }
+      },
+      "clean_time": {
+        "name": "Cleaning time"
+      },
+      "clean_area": {
+        "name": "Cleaned area"
+      },
+      "suction": {
+        "name": "Suction"
+      },
+      "water_level": {
+        "name": "Water level"
+      },
+      "total_area": {
+        "name": "Total cleaned area"
+      },
+      "total_time": {
+        "name": "Total cleaning time"
+      },
+      "total_count": {
+        "name": "Total cleanings"
+      },
+      "fault": {
+        "name": "Error code"
+      },
+      "event": {
+        "name": "Last event"
+      },
+      "side_brush": {
+        "name": "Side brush"
+      },
+      "main_brush": {
+        "name": "Main brush"
+      },
+      "filter": {
+        "name": "Filter"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "domain": "tuya_room_vacuum",
+  "name": "Tuya Room Vacuum (local)",
+  "codeowners": [
+    "@rascalhia"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/rascalhia/ha-tuya-room-vacuum",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/rascalhia/ha-tuya-room-vacuum/issues",
+  "loggers": [
+    "tinytuya"
+  ],
+  "requirements": [
+    "tinytuya==1.22.0"
+  ],
+  "version": "0.4.0"
+}

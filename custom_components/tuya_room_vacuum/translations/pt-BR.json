@@ -1,0 +1,122 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Robô aspirador (Tuya, local)",
+        "description": "Desative antes este robô em outras integrações Tuya que usem conexão local.",
+        "data": {
+          "name": "Nome",
+          "host": "Endereço IP",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Versão do protocolo",
+          "map_id": "ID do mapa (mapId)",
+          "model": "Modelo (opcional)",
+          "segment_names": "Nomes dos cômodos (um por linha: id=nome)"
+        },
+        "data_description": {
+          "local_key": "Obtenha com `python -m tinytuya wizard` usando as credenciais do seu projeto na Tuya IoT Cloud.",
+          "map_id": "Deixe vazio para detectar na próxima limpeza por cômodo iniciada pelo app do fabricante.",
+          "segment_names": "Exemplo: 1=Banheiro, 2=Sala. Um botão é criado para cada cômodo."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não foi possível conectar ao robô. Confira o IP e a versão do protocolo.",
+      "invalid_auth": "Local key ou versão do protocolo incorreta.",
+      "invalid_map_id": "O mapId precisa ser um número."
+    },
+    "abort": {
+      "already_configured": "Este robô já está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cômodos e mapa",
+        "data": {
+          "map_id": "ID do mapa (mapId)",
+          "model": "Modelo (opcional)",
+          "segment_names": "Nomes dos cômodos (um por linha: id=nome)"
+        },
+        "data_description": {
+          "map_id": "Deixe vazio para detectar na próxima limpeza por cômodo iniciada pelo app do fabricante.",
+          "segment_names": "Exemplo: 1=Banheiro, 2=Sala. Um botão é criado para cada cômodo."
+        }
+      }
+    },
+    "error": {
+      "invalid_map_id": "O mapId precisa ser um número."
+    }
+  },
+  "entity": {
+    "button": {
+      "clean_room": {
+        "name": "Limpar {room}"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "selectroom": "Limpando cômodo",
+          "smart": "Limpando a casa",
+          "zone": "Limpando zona",
+          "pose": "Limpando ponto",
+          "part": "Limpeza parcial",
+          "tocharge": "Voltando à base",
+          "goto_charge": "Voltando à base",
+          "backcharge": "Voltando à base",
+          "dustcenterworking": "Esvaziando reservatório",
+          "chargring": "Carregando",
+          "charging": "Carregando",
+          "fullcharge": "Carregada",
+          "charge_done": "Carregada",
+          "standby": "Parada",
+          "idle": "Ociosa",
+          "pause": "Pausada",
+          "paused": "Pausada",
+          "sleep": "Dormindo",
+          "fault": "Erro",
+          "error": "Erro"
+        }
+      },
+      "clean_time": {
+        "name": "Tempo de limpeza"
+      },
+      "clean_area": {
+        "name": "Área limpa"
+      },
+      "suction": {
+        "name": "Sucção"
+      },
+      "water_level": {
+        "name": "Nível de água"
+      },
+      "total_area": {
+        "name": "Área total"
+      },
+      "total_time": {
+        "name": "Tempo total"
+      },
+      "total_count": {
+        "name": "Total de limpezas"
+      },
+      "fault": {
+        "name": "Código de erro"
+      },
+      "event": {
+        "name": "Último evento"
+      },
+      "side_brush": {
+        "name": "Escova lateral"
+      },
+      "main_brush": {
+        "name": "Escova principal"
+      },
+      "filter": {
+        "name": "Filtro"
+      }
+    }
+  }
+}
