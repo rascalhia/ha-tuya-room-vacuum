@@ -21,6 +21,25 @@ Most Tuya integrations expose only start/stop/dock for these robots. Room cleani
 - Automatic map ID tracking; a repair issue is raised if the robot's rooms change and the map is downloaded again
 - Extra commands for experimenting: `set_dp` and `clean_rooms`
 
+## Screenshots
+
+Screenshots from the Home Assistant mobile app (Portuguese UI). The map shown is a synthetic example rendered by the integration's own renderer ([scripts/make_example_map.py](scripts/make_example_map.py)), not a real home.
+
+| vacuum-card with the map camera | Map segments to areas | Clean areas |
+|---|---|---|
+| <img src="docs/images/vacuum_card.png" width="260"> | <img src="docs/images/segment_mapping.png" width="260"> | <img src="docs/images/clean_area.png" width="260"> |
+
+| Device page | Options (rooms and map) | Vacuum details |
+|---|---|---|
+| <img src="docs/images/device_page.png" width="200"> | <img src="docs/images/options.png" width="260"> | <img src="docs/images/more_info.png" width="260"> |
+
+<details>
+<summary>Example map rendered by the map camera</summary>
+
+<img src="docs/images/example_map.png" width="400">
+
+</details>
+
 ## Compatibility
 
 | Device | Status |
@@ -170,6 +189,8 @@ Controle local (sem nuvem) de robôs aspiradores Tuya no Home Assistant, **com l
 **Protocolo e formato do mapa:** veja [docs/PROTOCOL.md](docs/PROTOCOL.md). Diferente do Tuya Vacuum Maps, que só lê o mapa no formato binário e não controla o robô, esta integração controla o robô localmente, faz limpeza por cômodo e lê o mapa em JSON (o erro `Map layout version 123` daquela integração indica esse formato).
 
 **Mapa (opcional):** nas opções da integração, preencha o Access ID, o Access Secret e a região da nuvem Tuya (as mesmas credenciais do wizard do tinytuya). O mapa é baixado uma vez e guardado; a posição e o trajeto ao vivo vêm do DP123 local, então funciona com o robô bloqueado na internet. A entidade `camera.<nome>_map` serve no `map:` do vacuum-card.
+
+**Prints:** veja a seção [Screenshots](#screenshots), feita no app em português. O mapa nos prints é um exemplo sintético, não uma casa real.
 
 **Limpeza por área:** na entidade do aspirador → ⚙️ → **Mapear segmentos do aspirador para áreas**, depois use `vacuum.clean_area` com as suas áreas.
 
