@@ -181,9 +181,9 @@ def render_base(layout: MapLayout, names: dict[int, str], scale: int = 4):
 
     for zone in layout.zones:
         poly = [sc(layout.to_pixel(x, y)) for x, y in zone]
-        draw.polygon(poly, fill=(230, 60, 60, 60), outline=(230, 60, 60, 220), width=2)
+        draw.polygon(poly, fill=(230, 60, 60, 28), outline=(230, 60, 60, 200), width=2)
 
-    font = _font(max(10, 3 * scale))
+    font = _font(max(12, 5 * scale))
     for room, (cx, cy) in layout.rooms.items():
         label = names.get(room) or str(room)
         x, y = sc((cx, layout.height - cy))

@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import TuyaRoomVacuumConfigEntry
+from .const import DP_STATUS, STATUS_DOCKED
 from .entity import TuyaRoomVacuumEntity
 from .vacuum_map import render_base, render_png
 
@@ -67,7 +68,10 @@ class TuyaVacuumMapCamera(TuyaRoomVacuumEntity, Camera):
         tracker = self.client.path
         live = list(tracker.points)
         path = live or manager.cloud_path
-        position = tracker.position if live else (path[-1] if path else None)
+        if self.client.get(DP_STATUS) in STATUS_DOCKED and layout.dock:
+            position = list(layout.dock)
+        else:
+            position = tracker.position if live else (path[-1] if path else None)
         key = (base_key, tracker.path_id, len(path), tuple(position) if position else None)
         if key != self._png_key or self._png is None:
             self._png = render_png(self._base, layout, path, position, SCALE)

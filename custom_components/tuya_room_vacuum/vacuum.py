@@ -94,7 +94,7 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         status = self.client.get(DP_STATUS)
         return {
-            "status": status,
+            "raw_status": status,
             "map_id": self.map_id,
             "position": self.client.path.position,
             "last_segments": self.client.last_segments,
