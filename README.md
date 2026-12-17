@@ -115,9 +115,9 @@ The data points, the DP127 command format and the cloud map format are documente
 | | Tuya Room Vacuum (this) | [Tuya Vacuum Maps](https://github.com/jaidenlabelle/tuya-vacuum-maps) | Official Tuya / LocalTuya |
 |---|---|---|---|
 | Control | Local (LAN) | None (map only) | Cloud / local |
-| Room cleaning | ✅ `vacuum.clean_area`, buttons | ❌ | ❌ |
+| Room cleaning | ✅ `vacuum.clean_area`, buttons | ❌ | ❌ on the tested robot |
 | Map | Planned for v0.5.0: cloud layout downloaded on demand, live position drawn from the local path DP | Cloud, polled | ❌ |
-| JSON map format (`lay.bin` starting with `{`) | ✅ Supported | ❌ Binary layout versions only (fails with `Map layout version 123 is not supported`) | n/a |
+| JSON map format (`lay.bin` starting with `{`) | ✅ Decoding documented, rendering in v0.5.0 | ❌ Binary layout versions only (fails with `Map layout version 123 is not supported`) | n/a |
 | Works with the robot blocked from the internet | ✅ (map: last uploaded layout) | Map stops updating | Cloud: ❌ |
 
 Tuya Vacuum Maps (through the `tuya-vacuum` library) decodes the **binary** layout format used by many Tuya robots. Some robots, like the KaBuM! Smart 900, upload the layout as **JSON** instead (`123` is the byte value of `{`), which that parser rejects. This integration reads the JSON layout, where every pixel already carries the room ID, so rooms can be coloured and matched to the same IDs used for room cleaning.
