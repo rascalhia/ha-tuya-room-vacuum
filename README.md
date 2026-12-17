@@ -106,42 +106,27 @@ data:
     value: max
 ```
 
-## Data points
+## Protocol
 
-| DP | Meaning |
-|---|---|
-| 101 | Start (`true`) / stop (`false`) |
-| 102 | Pause |
-| 103 | Return to dock |
-| 104 | Mode (`selectroom`, `backcharge`, …) |
-| 105 | Status (`selectroom`, `tocharge`, `dustcenterworking`, `chargring`, `fullcharge`, `fault`, …) |
-| 106 | Battery % |
-| 107 / 108 | Current task time (s) / area (m²) |
-| 109 / 110 | Suction / water level |
-| 114 | Number of rooms |
-| 116 / 117 / 118 | Total time (s) / area (m²) / count |
-| 119 / 120 / 121 | Side brush / main brush / filter usage (s) |
-| 122 | Fault code |
-| 123 | Live path (base64 JSON) |
-| 127 | Command channel (base64 JSON) |
-| 128 | Event / voice prompt code |
+The data points, the DP127 command format and the cloud map format are documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
-Room clean command sent on DP127 (base64-encoded):
+## How this differs from other Tuya vacuum projects
 
-```json
-{"dInfo":{"ts":"<epoch ms>","userId":"0"},
- "data":{"cmds":[
-   {"data":{"cleanId":[-3],"extraAreas":[],"mapId":1772282929,"segmentId":[2,6]},"infoType":21023},
-   {"data":{"mode":"reAppointClean"},"infoType":21005}],
-  "mainCmds":[21005]},
- "infoType":30000,"message":"ok"}
-```
+| | Tuya Room Vacuum (this) | [Tuya Vacuum Maps](https://github.com/jaidenlabelle/tuya-vacuum-maps) | Official Tuya / LocalTuya |
+|---|---|---|---|
+| Control | Local (LAN) | None (map only) | Cloud / local |
+| Room cleaning | ✅ `vacuum.clean_area`, buttons | ❌ | ❌ |
+| Map | Planned for v0.5.0: cloud layout downloaded on demand, live position drawn from the local path DP | Cloud, polled | ❌ |
+| JSON map format (`lay.bin` starting with `{`) | ✅ Supported | ❌ Binary layout versions only (fails with `Map layout version 123 is not supported`) | n/a |
+| Works with the robot blocked from the internet | ✅ (map: last uploaded layout) | Map stops updating | Cloud: ❌ |
+
+Tuya Vacuum Maps (through the `tuya-vacuum` library) decodes the **binary** layout format used by many Tuya robots. Some robots, like the KaBuM! Smart 900, upload the layout as **JSON** instead (`123` is the byte value of `{`), which that parser rejects. This integration reads the JSON layout, where every pixel already carries the room ID, so rooms can be coloured and matched to the same IDs used for room cleaning.
 
 ## Known limitations
 
 - Locate is not supported (no local DP found).
 - Suction and water level are read-only for now.
-- Room names live only in the vendor cloud; they are configured in the integration instead.
+- Room names are not exposed locally nor in the map files; they are configured in the integration instead.
 - Re-mapping the home in the vendor app changes the map ID and room IDs; the integration raises a repair to remap areas.
 
 ## Disclaimer
@@ -159,6 +144,8 @@ Controle local (sem nuvem) de robôs aspiradores Tuya no Home Assistant, **com l
 **Local key:** rode `python -m tinytuya wizard` com as credenciais (Access ID / Secret) de um projeto na Tuya IoT Cloud vinculado à sua conta do app. O `python -m tinytuya scan` mostra o IP e a versão do protocolo.
 
 **Configuração:** Configurações → Dispositivos e serviços → Adicionar integração → Tuya Room Vacuum (local). Informe IP, Device ID, local key e versão do protocolo. O mapId é detectado sozinho na próxima limpeza por cômodo feita pelo app. Os nomes dos cômodos vão no formato `id=nome`, um por linha.
+
+**Protocolo e formato do mapa:** veja [docs/PROTOCOL.md](docs/PROTOCOL.md). Diferente do Tuya Vacuum Maps, que só lê o mapa no formato binário e não controla o robô, esta integração controla o robô localmente, faz limpeza por cômodo e lê o mapa em JSON (o erro `Map layout version 123` daquela integração indica esse formato).
 
 **Limpeza por área:** na entidade do aspirador → ⚙️ → **Mapear segmentos do aspirador para áreas**, depois use `vacuum.clean_area` com as suas áreas.
 
