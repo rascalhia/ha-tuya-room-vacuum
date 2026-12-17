@@ -37,22 +37,32 @@
         "data": {
           "map_id": "ID do mapa (mapId)",
           "model": "Modelo (opcional)",
-          "segment_names": "Nomes dos cômodos (um por linha: id=nome)"
+          "segment_names": "Nomes dos cômodos (um por linha: id=nome)",
+          "cloud_region": "Região da nuvem Tuya",
+          "cloud_key": "Access ID da nuvem Tuya (opcional)",
+          "cloud_secret": "Access Secret da nuvem Tuya (opcional)"
         },
         "data_description": {
           "map_id": "Deixe vazio para detectar na próxima limpeza por cômodo iniciada pelo app do fabricante.",
-          "segment_names": "Exemplo: 1=Banheiro, 2=Sala. Um botão é criado para cada cômodo."
+          "segment_names": "Exemplo: 1=Banheiro, 2=Sala. Um botão é criado para cada cômodo.",
+          "cloud_key": "Usado só para baixar o mapa (uma vez, e de novo quando a casa for remapeada). Mesmas credenciais do wizard do tinytuya.",
+          "cloud_region": "Data center do seu projeto IoT da Tuya (us = Western America)."
         }
       }
     },
     "error": {
-      "invalid_map_id": "O mapId precisa ser um número."
+      "invalid_map_id": "O mapId precisa ser um número.",
+      "cloud_incomplete": "Preencha o Access ID e o Access Secret, ou deixe os dois vazios.",
+      "cloud_failed": "Não foi possível baixar o mapa com essas credenciais. Confira a região, as credenciais e se o serviço IoT Core está ativo."
     }
   },
   "entity": {
     "button": {
       "clean_room": {
         "name": "Limpar {room}"
+      },
+      "refresh_map": {
+        "name": "Atualizar mapa"
       }
     },
     "sensor": {
@@ -116,6 +126,11 @@
       },
       "filter": {
         "name": "Filtro"
+      }
+    },
+    "camera": {
+      "map": {
+        "name": "Mapa"
       }
     }
   }

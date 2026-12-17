@@ -10,6 +10,12 @@ CONF_PROTOCOL_VERSION = "protocol_version"
 CONF_MAP_ID = "map_id"
 CONF_MODEL = "model"
 CONF_SEGMENT_NAMES = "segment_names"
+CONF_CLOUD_REGION = "cloud_region"
+CONF_CLOUD_KEY = "cloud_key"
+CONF_CLOUD_SECRET = "cloud_secret"
+
+DEFAULT_CLOUD_REGION = "us"
+CLOUD_REGIONS = ["us", "us-e", "eu", "eu-w", "in", "sg", "cn"]
 
 DEFAULT_NAME = "Robot vacuum"
 DEFAULT_PROTOCOL_VERSION = "3.3"

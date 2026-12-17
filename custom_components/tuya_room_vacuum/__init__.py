@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 
 from .client import TuyaVacuumClient
 from .const import (
@@ -16,10 +19,18 @@ from .const import (
     DEFAULT_PROTOCOL_VERSION,
     DOMAIN,
 )
+from .map_manager import MapManager, store_key
 
-PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON, Platform.CAMERA]
 
-type TuyaRoomVacuumConfigEntry = ConfigEntry[TuyaVacuumClient]
+
+@dataclass
+class RuntimeData:
+    client: TuyaVacuumClient
+    map: MapManager
+
+
+type TuyaRoomVacuumConfigEntry = ConfigEntry[RuntimeData]
 
 
 def signal_update(entry_id: str) -> str:
@@ -33,8 +44,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
         entry.data[CONF_LOCAL_KEY],
         entry.data.get(CONF_PROTOCOL_VERSION, DEFAULT_PROTOCOL_VERSION),
     )
-    entry.runtime_data = client
     signal = signal_update(entry.entry_id)
+    map_manager = MapManager(hass, entry, signal)
+    await map_manager.async_load()
+    entry.runtime_data = RuntimeData(client, map_manager)
 
     @callback
     def _on_update() -> None:
@@ -44,6 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
             hass.config_entries.async_update_entry(
                 entry, data={**entry.data, CONF_MAP_ID: seen}
             )
+        map_manager.check_map_id(seen)
         async_dispatcher_send(hass, signal)
 
     def _notify() -> None:
@@ -52,6 +66,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
     client.start(_notify)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    if map_manager.layout is None and map_manager.cloud_configured:
+        entry.async_create_background_task(
+            hass, map_manager.async_try_refresh(), "tuya_room_vacuum_initial_map"
+        )
 
     options_snapshot = dict(entry.options)
 
@@ -66,5 +85,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
 
 async def async_unload_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    await hass.async_add_executor_job(entry.runtime_data.stop)
+    await hass.async_add_executor_job(entry.runtime_data.client.stop)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await Store(hass, 1, store_key(entry.entry_id)).async_remove()

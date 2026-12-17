@@ -37,22 +37,32 @@
         "data": {
           "map_id": "Map ID (mapId)",
           "model": "Model (optional)",
-          "segment_names": "Room names (one per line: id=name)"
+          "segment_names": "Room names (one per line: id=name)",
+          "cloud_region": "Tuya cloud region",
+          "cloud_key": "Tuya cloud Access ID (optional)",
+          "cloud_secret": "Tuya cloud Access Secret (optional)"
         },
         "data_description": {
           "map_id": "Leave empty to detect it the next time a room clean is started from the vendor app.",
-          "segment_names": "Example: 1=Bathroom, 2=Living room. A button is created for each room."
+          "segment_names": "Example: 1=Bathroom, 2=Living room. A button is created for each room.",
+          "cloud_key": "Only used to download the map (once, and again when the home is re-mapped). Same credentials as the tinytuya wizard.",
+          "cloud_region": "Data center of your Tuya IoT project (us = Western America)."
         }
       }
     },
     "error": {
-      "invalid_map_id": "The map ID must be a number."
+      "invalid_map_id": "The map ID must be a number.",
+      "cloud_incomplete": "Fill in both the Access ID and the Access Secret, or leave both empty.",
+      "cloud_failed": "Could not download the map with these credentials. Check the region, the credentials and that the IoT Core service is active."
     }
   },
   "entity": {
     "button": {
       "clean_room": {
         "name": "Clean {room}"
+      },
+      "refresh_map": {
+        "name": "Refresh map"
       }
     },
     "sensor": {
@@ -116,6 +126,11 @@
       },
       "filter": {
         "name": "Filter"
+      }
+    },
+    "camera": {
+      "map": {
+        "name": "Map"
       }
     }
   }

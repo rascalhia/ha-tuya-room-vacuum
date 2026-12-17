@@ -31,5 +31,5 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install pytest
+      - run: pip install pytest lz4 pillow
       - run: pytest -q tests

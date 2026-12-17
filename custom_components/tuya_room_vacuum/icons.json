@@ -1,18 +1,46 @@
 {
   "entity": {
     "button": {
-      "clean_room": { "default": "mdi:broom" }
+      "clean_room": {
+        "default": "mdi:broom"
+      },
+      "refresh_map": {
+        "default": "mdi:map-search"
+      }
     },
     "sensor": {
-      "event": { "default": "mdi:bullhorn-outline" },
-      "fault": { "default": "mdi:alert-circle-outline" },
-      "filter": { "default": "mdi:air-filter" },
-      "main_brush": { "default": "mdi:brush" },
-      "side_brush": { "default": "mdi:brush-variant" },
-      "status": { "default": "mdi:robot-vacuum" },
-      "suction": { "default": "mdi:fan" },
-      "total_count": { "default": "mdi:counter" },
-      "water_level": { "default": "mdi:water" }
+      "event": {
+        "default": "mdi:bullhorn-outline"
+      },
+      "fault": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "filter": {
+        "default": "mdi:air-filter"
+      },
+      "main_brush": {
+        "default": "mdi:brush"
+      },
+      "side_brush": {
+        "default": "mdi:brush-variant"
+      },
+      "status": {
+        "default": "mdi:robot-vacuum"
+      },
+      "suction": {
+        "default": "mdi:fan"
+      },
+      "total_count": {
+        "default": "mdi:counter"
+      },
+      "water_level": {
+        "default": "mdi:water"
+      }
+    },
+    "camera": {
+      "map": {
+        "default": "mdi:floor-plan"
+      }
     }
   }
 }

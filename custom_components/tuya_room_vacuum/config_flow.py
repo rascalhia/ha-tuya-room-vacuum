@@ -19,7 +19,13 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import DeviceError, probe
+from .cloud import CloudError, fetch_map_files
 from .const import (
+    CLOUD_REGIONS,
+    CONF_CLOUD_KEY,
+    CONF_CLOUD_REGION,
+    CONF_CLOUD_SECRET,
+    DEFAULT_CLOUD_REGION,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
     CONF_MAP_ID,
@@ -120,34 +126,59 @@ class TuyaRoomVacuumOptionsFlow(OptionsFlow):
                 map_id = _parse_map_id(user_input.get(CONF_MAP_ID))
             except ValueError:
                 errors[CONF_MAP_ID] = "invalid_map_id"
-            else:
+                map_id = None
+            key = (user_input.get(CONF_CLOUD_KEY) or "").strip()
+            secret = (user_input.get(CONF_CLOUD_SECRET) or "").strip()
+            region = user_input.get(CONF_CLOUD_REGION, DEFAULT_CLOUD_REGION)
+            if not errors and (key or secret):
+                if not (key and secret):
+                    errors["base"] = "cloud_incomplete"
+                else:
+                    try:
+                        await self.hass.async_add_executor_job(
+                            fetch_map_files, region, key, secret, entry.data[CONF_DEVICE_ID]
+                        )
+                    except CloudError:
+                        errors["base"] = "cloud_failed"
+            if not errors:
                 if map_id != entry.data.get(CONF_MAP_ID):
                     self.hass.config_entries.async_update_entry(
                         entry, data={**entry.data, CONF_MAP_ID: map_id}
                     )
                 return self.async_create_entry(
                     data={
-                        CONF_MODEL: user_input.get(CONF_MODEL, "").strip(),
+                        CONF_MODEL: (user_input.get(CONF_MODEL) or "").strip(),
                         CONF_SEGMENT_NAMES: user_input.get(CONF_SEGMENT_NAMES, ""),
+                        CONF_CLOUD_REGION: region,
+                        CONF_CLOUD_KEY: key,
+                        CONF_CLOUD_SECRET: secret,
                     }
                 )
 
-        current_map = entry.data.get(CONF_MAP_ID)
+        current = {
+            CONF_MAP_ID: "" if entry.data.get(CONF_MAP_ID) is None else str(entry.data[CONF_MAP_ID]),
+            CONF_MODEL: entry.options.get(CONF_MODEL, ""),
+            CONF_SEGMENT_NAMES: entry.options.get(CONF_SEGMENT_NAMES, ""),
+            CONF_CLOUD_REGION: entry.options.get(CONF_CLOUD_REGION, DEFAULT_CLOUD_REGION),
+            CONF_CLOUD_KEY: entry.options.get(CONF_CLOUD_KEY, ""),
+            CONF_CLOUD_SECRET: entry.options.get(CONF_CLOUD_SECRET, ""),
+        }
         schema = vol.Schema(
             {
-                vol.Optional(
-                    CONF_MAP_ID,
-    CONF_MODEL,
-                    description={"suggested_value": "" if current_map is None else str(current_map)},
-                ): str,
-                vol.Optional(
-                    CONF_MODEL,
-                    description={"suggested_value": entry.options.get(CONF_MODEL, "")},
-                ): str,
-                vol.Optional(
-                    CONF_SEGMENT_NAMES,
-                    description={"suggested_value": entry.options.get(CONF_SEGMENT_NAMES, "")},
-                ): MULTILINE,
+                vol.Optional(CONF_MAP_ID): str,
+                vol.Optional(CONF_MODEL): str,
+                vol.Optional(CONF_SEGMENT_NAMES): MULTILINE,
+                vol.Optional(CONF_CLOUD_REGION, default=DEFAULT_CLOUD_REGION): SelectSelector(
+                    SelectSelectorConfig(options=CLOUD_REGIONS, mode=SelectSelectorMode.DROPDOWN)
+                ),
+                vol.Optional(CONF_CLOUD_KEY): str,
+                vol.Optional(CONF_CLOUD_SECRET): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or current),
+            errors=errors,
+        )

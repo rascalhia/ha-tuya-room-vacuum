@@ -9,6 +9,7 @@ from homeassistant.helpers.entity import Entity
 
 from . import TuyaRoomVacuumConfigEntry, signal_update
 from .client import TuyaVacuumClient
+from .map_manager import MapManager
 from .const import (
     CONF_DEVICE_ID,
     CONF_MAP_ID,
@@ -52,7 +53,11 @@ class TuyaRoomVacuumEntity(Entity):
 
     @property
     def client(self) -> TuyaVacuumClient:
-        return self._entry.runtime_data
+        return self._entry.runtime_data.client
+
+    @property
+    def map_manager(self) -> MapManager:
+        return self._entry.runtime_data.map
 
     @property
     def available(self) -> bool:
@@ -64,13 +69,16 @@ class TuyaRoomVacuumEntity(Entity):
         return int(value) if value not in (None, "") else None
 
     def segment_names(self) -> dict[int, str]:
-        """Rooms 1..N (N from DP114) with names from the options."""
+        """Rooms 1..N (N from DP114 and the map) with names from the options."""
         names = parse_segment_names(self._entry.options.get(CONF_SEGMENT_NAMES))
         try:
             count = int(self.client.get(DP_ROOM_COUNT) or 0)
         except (TypeError, ValueError):
             count = 0
         ids = set(range(1, count + 1)) | set(names)
+        layout = self.map_manager.layout
+        if layout is not None:
+            ids |= set(layout.rooms)
         return {i: names.get(i, f"Room {i}") for i in sorted(ids)}
 
     async def async_added_to_hass(self) -> None:
