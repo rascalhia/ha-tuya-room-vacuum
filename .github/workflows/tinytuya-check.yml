@@ -1,0 +1,70 @@
+name: Check tinytuya version
+
+on:
+  schedule:
+    - cron: "17 12 * * 1" # every Monday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Compare pinned and latest versions
+        id: versions
+        run: |
+          pip install --quiet packaging
+          python - <<'PY'
+          import json, os, re, urllib.request
+          from packaging.version import Version
+
+          manifest = json.load(open("custom_components/tuya_room_vacuum/manifest.json"))
+          pin = next(r for r in manifest["requirements"] if r.startswith("tinytuya"))
+          pinned = re.search(r"==\s*([\w.]+)", pin).group(1)
+          with urllib.request.urlopen("https://pypi.org/pypi/tinytuya/json", timeout=30) as resp:
+              latest = json.load(resp)["info"]["version"]
+          outdated = Version(latest) > Version(pinned)
+          print(f"pinned={pinned} latest={latest} outdated={outdated}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"pinned={pinned}\nlatest={latest}\noutdated={str(outdated).lower()}\n")
+          PY
+
+      - name: Open an issue (once per version)
+        if: steps.versions.outputs.outdated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.versions.outputs.pinned }}
+          LATEST: ${{ steps.versions.outputs.latest }}
+        run: |
+          title="tinytuya ${LATEST} available (pinned: ${PINNED})"
+          found=$(gh api -X GET search/issues \
+            -f q="repo:${GITHUB_REPOSITORY} is:issue in:title \"tinytuya ${LATEST} available\"" \
+            --jq '.total_count')
+          if [ "$found" != "0" ]; then
+            echo "Issue for ${LATEST} already exists, skipping."
+            exit 0
+          fi
+          body=$(cat <<MD
+          A new tinytuya version is available.
+
+          - Pinned in \`manifest.json\`: **${PINNED}**
+          - Latest on PyPI: **${LATEST}** (https://pypi.org/project/tinytuya/${LATEST}/)
+          - Release notes: https://github.com/jasonacox/tinytuya/releases
+
+          Checklist:
+          - [ ] Read the release notes (protocol, \`Device\`/\`Cloud\` API changes)
+          - [ ] Bump \`requirements\` in \`custom_components/tuya_room_vacuum/manifest.json\`
+          - [ ] Test on a real vacuum: connection, status, room cleaning, map download
+          - [ ] Release a new version
+          MD
+          )
+          gh api "repos/${GITHUB_REPOSITORY}/issues" -f title="$title" -f body="$body" --jq '.html_url'
