@@ -56,8 +56,8 @@ Commands are JSON, base64-encoded, written to DP127. The robot echoes them back 
 ## Live path (DP123)
 
 ```json
-{"data":{"pathID":1797434576,"pointCounts":9,"posArray":[[4624,-5601],[4592,-5581]],
- "startPos":1,"totalPoints":10},"infoType":21011,"message":"ok","ts":1797434582}
+{"data":{"pathID":1700000100,"pointCounts":9,"posArray":[[1520,-2410],[1488,-2390]],
+ "startPos":1,"totalPoints":10},"infoType":21011,"message":"ok","ts":1700000106}
 ```
 
 - Coordinates are millimetres in the map frame.
@@ -79,12 +79,12 @@ Despite the `.bin` name, on this robot the files are **JSON**:
 
 ```json
 {"data":{
-  "width":196, "height":237, "resolution":0.05,
-  "x_min":-1.62, "y_min":-8.47,
-  "mapId":1772282929,
-  "chargeHandlePos":[4671,-6006], "chargeHandlePhi":4761,
-  "area":[{"active":"forbid","forbidType":"all","vertexs":[[5675,-5175],[8675,-5175],[8675,-8175],[5675,-8175]], "...":"..."}],
-  "lz4_len":6087, "base64_len":8116,
+  "width":160, "height":200, "resolution":0.05,
+  "x_min":-2.00, "y_min":-6.00,
+  "mapId":1234567890,
+  "chargeHandlePos":[1500,-2000], "chargeHandlePhi":900,
+  "area":[{"active":"forbid","forbidType":"all","vertexs":[[2000,-1500],[3000,-1500],[3000,-2500],[2000,-2500]], "...":"..."}],
+  "lz4_len":5120, "base64_len":6828,
   "map":"<base64>"
  },"infoType":20002}
 ```

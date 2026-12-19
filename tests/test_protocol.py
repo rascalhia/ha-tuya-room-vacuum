@@ -5,10 +5,11 @@ import json
 
 from trv import protocol
 
-# Room-clean command captured from the vendor app (KaBuM! Smart 900).
+# Room-clean command as captured from the vendor app (KaBuM! Smart 900);
+# the map ID and timestamp are replaced by example values.
 CAPTURED = (
-    '{"dInfo":{"ts":"1797434576598","userId":"0"},"data":{"cmds":[{"data":'
-    '{"cleanId":[-3],"extraAreas":[],"mapId":1772282929,"segmentId":[4]},'
+    '{"dInfo":{"ts":"1700000000000","userId":"0"},"data":{"cmds":[{"data":'
+    '{"cleanId":[-3],"extraAreas":[],"mapId":1234567890,"segmentId":[4]},'
     '"infoType":21023},{"data":{"mode":"reAppointClean"},"infoType":21005}],'
     '"mainCmds":[21005]},"infoType":30000,"message":"ok"}'
 )
@@ -19,13 +20,13 @@ def _b64(obj: str) -> str:
 
 
 def test_build_room_clean_matches_capture() -> None:
-    built = protocol.build_room_clean(1772282929, [4], ts_ms=1797434576598)
+    built = protocol.build_room_clean(1234567890, [4], ts_ms=1700000000000)
     assert base64.b64decode(built).decode() == CAPTURED
 
 
 def test_extract_command_info() -> None:
     decoded = protocol.decode_json_dp(_b64(CAPTURED))
-    assert protocol.extract_command_info(decoded) == (1772282929, [4])
+    assert protocol.extract_command_info(decoded) == (1234567890, [4])
 
 
 def test_multiple_rooms() -> None:
