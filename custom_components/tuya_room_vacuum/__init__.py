@@ -58,9 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
         # New mapId seen in a command (e.g. home remapped in the app) -> store it
         seen = client.last_map_id
         if seen is not None and seen != entry.data.get(CONF_MAP_ID):
-            hass.config_entries.async_update_entry(
-                entry, data={**entry.data, CONF_MAP_ID: seen}
-            )
+            hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAP_ID: seen})
         map_manager.check_map_id(seen)
         history.async_update(client, map_manager)
         async_dispatcher_send(hass, signal)

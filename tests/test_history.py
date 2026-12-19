@@ -3,7 +3,6 @@
 import base64
 
 import lz4.block
-
 from trv import history
 from trv.vacuum_map import MapLayout
 

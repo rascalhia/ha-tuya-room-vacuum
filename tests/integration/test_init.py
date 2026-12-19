@@ -22,7 +22,9 @@ async def _setup(hass: HomeAssistant, config_entry, fake_client):
 def _entity_id(hass: HomeAssistant, domain: str, unique_suffix: str) -> str:
     registry = er.async_get(hass)
     entry = next(
-        e for e in registry.entities.values() if e.domain == domain and e.unique_id.endswith(unique_suffix)
+        e
+        for e in registry.entities.values()
+        if e.domain == domain and e.unique_id.endswith(unique_suffix)
     )
     return entry.entity_id
 

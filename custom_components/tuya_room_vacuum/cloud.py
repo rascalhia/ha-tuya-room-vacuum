@@ -25,7 +25,9 @@ def fetch_map_files(
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Return (layout, path) JSON documents for the device."""
     try:
-        cloud = tinytuya.Cloud(apiRegion=region, apiKey=key, apiSecret=secret, apiDeviceID=device_id)
+        cloud = tinytuya.Cloud(
+            apiRegion=region, apiKey=key, apiSecret=secret, apiDeviceID=device_id
+        )
     except TypeError as err:
         raise CloudError("missing credentials") from err
     if cloud.error:

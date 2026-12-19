@@ -9,7 +9,6 @@ from homeassistant.helpers.entity import Entity
 
 from . import TuyaRoomVacuumConfigEntry, signal_update
 from .client import TuyaVacuumClient
-from .map_manager import MapManager
 from .const import (
     CONF_DEVICE_ID,
     CONF_MAP_ID,
@@ -18,6 +17,7 @@ from .const import (
     DOMAIN,
     DP_ROOM_COUNT,
 )
+from .map_manager import MapManager
 
 
 def parse_segment_names(text: str | None) -> dict[int, str]:

@@ -26,7 +26,9 @@ PROBE = "custom_components.tuya_room_vacuum.config_flow.probe"
 
 
 async def _start(hass: HomeAssistant):
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
     assert result["type"] is FlowResultType.FORM
     return result
 

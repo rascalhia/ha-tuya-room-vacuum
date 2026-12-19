@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 from unittest.mock import patch
 
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.tuya_room_vacuum.const import DOMAIN
 from custom_components.tuya_room_vacuum.protocol import PathTracker
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 DEVICE_ID = "eb0000000000000000test"
 ROOM_NAMES = "1=Kitchen\n2=Living room\n3=Office"
@@ -19,7 +19,7 @@ ROOM_NAMES = "1=Kitchen\n2=Living room\n3=Office"
 class FakeClient:
     """Stands in for TuyaVacuumClient."""
 
-    instances: list[FakeClient] = []
+    instances: ClassVar[list[FakeClient]] = []
 
     def __init__(self, dev_id: str, host: str, key: str, version: str) -> None:
         self.dps: dict[str, Any] = {"101": False, "105": "fullcharge", "106": 100, "114": 3}

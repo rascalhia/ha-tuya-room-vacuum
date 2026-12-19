@@ -4,10 +4,10 @@ import base64
 
 import lz4.block
 import pytest
-
 from trv import vacuum_map as vm
 
 W, H = 6, 4
+# fmt: off
 GRID = bytes(
     [
         127, 0, 0, 0, 0, 127,
@@ -16,6 +16,7 @@ GRID = bytes(
         127, 0, 0, 0, 0, 127,
     ]
 )
+# fmt: on
 
 
 def _layout_doc(grid: bytes = GRID) -> dict:

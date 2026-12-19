@@ -24,8 +24,16 @@ W, H = 170, 200
 RES = 0.05  # m/px
 WALL, OUT = vm.PIXEL_WALL, vm.PIXEL_UNKNOWN
 
-NAMES = {1: "Banheiro", 2: "Sala", 3: "Escritório", 4: "Visita",
-         5: "Suíte", 6: "Cozinha", 7: "Corredor", 8: "Sacada"}
+NAMES = {
+    1: "Banheiro",
+    2: "Sala",
+    3: "Escritório",
+    4: "Visita",
+    5: "Suíte",
+    6: "Cozinha",
+    7: "Corredor",
+    8: "Sacada",
+}
 
 # Rooms in image coordinates (x0, y0, x1, y1), y grows downwards.
 ROOMS = {
@@ -40,13 +48,13 @@ ROOMS = {
 }
 # Door openings across the 2 px walls: (x0, y0, x1, y1, room that fills the gap)
 DOORS = [
-    (78, 45, 96, 47, 7),     # corridor <-> bathroom
-    (71, 24, 73, 40, 5),     # suite <-> bathroom
-    (71, 52, 73, 68, 7),     # corridor <-> suite
-    (101, 52, 103, 68, 7),   # corridor <-> guest room
-    (71, 82, 73, 100, 7),    # corridor <-> office
+    (78, 45, 96, 47, 7),  # corridor <-> bathroom
+    (71, 24, 73, 40, 5),  # suite <-> bathroom
+    (71, 52, 73, 68, 7),  # corridor <-> suite
+    (101, 52, 103, 68, 7),  # corridor <-> guest room
+    (71, 82, 73, 100, 7),  # corridor <-> office
     (101, 82, 103, 100, 7),  # corridor <-> kitchen
-    (76, 111, 98, 113, 2),   # corridor <-> living room
+    (76, 111, 98, 113, 2),  # corridor <-> living room
     (106, 111, 126, 113, 2),  # open kitchen
     (127, 135, 129, 165, 8),  # balcony door
 ]
@@ -57,9 +65,9 @@ def build_grid() -> bytearray:
 
     def rect(x0, y0, x1, y1, v):
         for y in range(max(0, y0), min(H, y1)):
-            g[y * W + max(0, x0): y * W + min(W, x1)] = bytes([v]) * (min(W, x1) - max(0, x0))
+            g[y * W + max(0, x0) : y * W + min(W, x1)] = bytes([v]) * (min(W, x1) - max(0, x0))
 
-    for room, (x0, y0, x1, y1) in ROOMS.items():
+    for x0, y0, x1, y1 in ROOMS.values():
         rect(x0 - 1, y0 - 1, x1 + 1, y1 + 1, WALL)
     for room, (x0, y0, x1, y1) in ROOMS.items():
         rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, room)
@@ -78,7 +86,7 @@ def build_grid() -> bytearray:
 
 def main(out: str) -> None:
     grid = build_grid()
-    flipped = b"".join(bytes(grid[y * W:(y + 1) * W]) for y in reversed(range(H)))
+    flipped = b"".join(bytes(grid[y * W : (y + 1) * W]) for y in reversed(range(H)))
     comp = lz4.block.compress(flipped, store_size=False, mode="high_compression")
 
     def mm(px, py):  # image pixel -> robot millimetres
@@ -88,11 +96,21 @@ def main(out: str) -> None:
     doc = {
         "infoType": 20002,
         "data": {
-            "width": W, "height": H, "resolution": RES, "x_min": 0.0, "y_min": 0.0,
-            "mapId": 1, "chargeHandlePos": dock,
-            "area": [{"active": "forbid",
-                      "vertexs": [mm(132, 116), mm(156, 116), mm(156, 132), mm(132, 132)]}],
-            "lz4_len": len(comp), "map": base64.b64encode(comp).decode(),
+            "width": W,
+            "height": H,
+            "resolution": RES,
+            "x_min": 0.0,
+            "y_min": 0.0,
+            "mapId": 1,
+            "chargeHandlePos": dock,
+            "area": [
+                {
+                    "active": "forbid",
+                    "vertexs": [mm(132, 116), mm(156, 116), mm(156, 132), mm(132, 132)],
+                }
+            ],
+            "lz4_len": len(comp),
+            "map": base64.b64encode(comp).decode(),
         },
     }
     layout = vm.MapLayout.from_json(doc)

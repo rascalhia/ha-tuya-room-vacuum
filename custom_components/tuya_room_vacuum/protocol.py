@@ -53,9 +53,7 @@ def build_room_clean(map_id: int, segment_ids: list[int], ts_ms: int | None = No
         "infoType": INFO_TYPE_ENVELOPE,
         "message": "ok",
     }
-    return base64.b64encode(
-        json.dumps(payload, separators=(",", ":")).encode()
-    ).decode()
+    return base64.b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode()
 
 
 def extract_command_info(data: dict[str, Any]) -> tuple[int | None, list[int] | None]:
@@ -97,9 +95,8 @@ class PathTracker:
         start = body.get("startPos") or 0
         if not isinstance(start, int) or start < 0:
             start = len(self.points)
-        if start > len(self.points):
-            # missed chunk: append to what we have
-            start = len(self.points)
+        # a missed chunk: append to what we have
+        start = min(start, len(self.points))
         self.points[start : start + len(pos)] = pos
         if len(self.points) > MAX_PATH_POINTS:
             self.points = self.points[-MAX_PATH_POINTS:]

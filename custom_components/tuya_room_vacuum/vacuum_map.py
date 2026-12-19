@@ -172,7 +172,7 @@ FONT_PATH = Path(__file__).parent / "fonts" / "DejaVuSans-Bold-Latin.ttf"
 
 
 def _font(size: int):
-    from PIL import ImageFont  # noqa: PLC0415
+    from PIL import ImageFont
 
     try:
         return ImageFont.truetype(str(FONT_PATH), size)
@@ -182,7 +182,7 @@ def _font(size: int):
 
 def render_base(layout: MapLayout, names: dict[int, str], scale: int = 4):
     """Render rooms, walls, no-go zones, dock and labels. Returns a PIL RGBA image."""
-    from PIL import Image, ImageDraw  # noqa: PLC0415
+    from PIL import Image, ImageDraw
 
     img = Image.frombytes("P", (layout.width, layout.height), layout.grid)
     img.putpalette(_palette())
@@ -204,13 +204,25 @@ def render_base(layout: MapLayout, names: dict[int, str], scale: int = 4):
     for room, (cx, cy) in layout.rooms.items():
         label = names.get(room) or str(room)
         x, y = sc((cx, layout.height - cy))
-        draw.text((x, y), label, font=font, anchor="mm", fill=(255, 255, 255, 255),
-                  stroke_width=max(1, scale // 2), stroke_fill=(0, 0, 0, 200))
+        draw.text(
+            (x, y),
+            label,
+            font=font,
+            anchor="mm",
+            fill=(255, 255, 255, 255),
+            stroke_width=max(1, scale // 2),
+            stroke_fill=(0, 0, 0, 200),
+        )
 
     if layout.dock:
         x, y = sc(layout.to_pixel(*layout.dock))
         r = 2.5 * scale
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=(60, 200, 90, 255), outline=(255, 255, 255, 255), width=2)
+        draw.ellipse(
+            [x - r, y - r, x + r, y + r],
+            fill=(60, 200, 90, 255),
+            outline=(255, 255, 255, 255),
+            width=2,
+        )
 
     return Image.alpha_composite(img, overlay)
 
@@ -223,18 +235,28 @@ def render_png(
     scale: int = 4,
 ) -> bytes:
     """Draw the path and robot on top of a base image and return PNG bytes."""
-    from PIL import ImageDraw  # noqa: PLC0415
+    from PIL import ImageDraw
 
     img = base.copy()
     draw = ImageDraw.Draw(img)
     if path and len(path) > 1:
         pts = [layout.to_pixel(x, y) for x, y in path]
-        draw.line([(x * scale, y * scale) for x, y in pts], fill=(255, 255, 255, 200), width=max(1, scale // 2), joint="curve")
+        draw.line(
+            [(x * scale, y * scale) for x, y in pts],
+            fill=(255, 255, 255, 200),
+            width=max(1, scale // 2),
+            joint="curve",
+        )
     if position:
         x, y = layout.to_pixel(*position)
         x, y = x * scale, y * scale
         r = 3 * scale
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=(30, 110, 230, 255), outline=(255, 255, 255, 255), width=max(2, scale // 2))
+        draw.ellipse(
+            [x - r, y - r, x + r, y + r],
+            fill=(30, 110, 230, 255),
+            outline=(255, 255, 255, 255),
+            width=max(2, scale // 2),
+        )
     out = io.BytesIO()
     img.save(out, format="PNG")
     return out.getvalue()
