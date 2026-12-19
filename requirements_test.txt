@@ -1,0 +1,5 @@
+# Integration tests. pytest-homeassistant-custom-component pins its Home Assistant version.
+pytest-homeassistant-custom-component==0.13.375
+tinytuya==1.22.0
+lz4
+PyTurboJPEG

@@ -1,0 +1,53 @@
+name: New device
+description: Report a Tuya vacuum that is not supported (or only partly).
+labels: ["new device"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only the KaBuM! Smart 900 is tested. Other Tuya vacuums whose DPs start at 101 and that use JSON on DP127 may work.
+        Support for other models depends on what you can share below (and on contributions).
+  - type: input
+    id: model
+    attributes:
+      label: Vacuum brand and model
+    validations:
+      required: true
+  - type: input
+    id: product_id
+    attributes:
+      label: Tuya product ID
+      description: Shown by `python -m tinytuya scan` (Product ID) or in devices.json.
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Local protocol version
+      options: ["3.1", "3.2", "3.3", "3.4", "3.5"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works today?
+      options:
+        - label: The integration connects (entities are not unavailable)
+        - label: Status and battery update
+        - label: Room buttons / clean by area
+        - label: The map downloads
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Device page → ⋮ → Download diagnostics, then drag the file here. Secrets and the map image are removed automatically.
+    validations:
+      required: true
+  - type: textarea
+    id: capture
+    attributes:
+      label: DP capture (recommended)
+      description: |
+        Output of a tinytuya monitor while you start a room clean from the vendor app, then send it home.
+        See docs/PROTOCOL.md. Remove anything you consider private.
+      render: text

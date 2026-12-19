@@ -62,7 +62,7 @@ jobs:
 
           Checklist:
           - [ ] Read the release notes (protocol, \`Device\`/\`Cloud\` API changes)
-          - [ ] Bump \`requirements\` in \`custom_components/tuya_room_vacuum/manifest.json\`
+          - [ ] Bump tinytuya in \`custom_components/tuya_room_vacuum/manifest.json\` and \`requirements_test.txt\`
           - [ ] Test on a real vacuum: connection, status, room cleaning, map download
           - [ ] Release a new version
           MD

@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work on a vacuum that is already supported.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Issues without the diagnostics file are hard to act on and may be closed.
+        Is your vacuum not supported yet? Use **New device** instead.
+  - type: input
+    id: model
+    attributes:
+      label: Vacuum brand and model
+      placeholder: KaBuM! Smart 900
+    validations:
+      required: true
+  - type: input
+    id: product_id
+    attributes:
+      label: Tuya product ID
+      description: Shown by `python -m tinytuya scan` (Product ID) or in devices.json.
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Local protocol version
+      options: ["3.1", "3.2", "3.3", "3.4", "3.5"]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Integration and Home Assistant versions
+      placeholder: v0.6.0 / 2026.12.2
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Device page → ⋮ → Download diagnostics, then drag the file here. Secrets and the map image are removed automatically.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug logs (optional)
+      description: Enable debug logging for the integration, reproduce, then paste the relevant lines.
+      render: text
