@@ -9,7 +9,6 @@ from homeassistant.helpers.entity import Entity
 
 from . import TuyaRoomVacuumConfigEntry, signal_update
 from .client import TuyaVacuumClient
-from .map_manager import MapManager
 from .const import (
     CONF_DEVICE_ID,
     CONF_MAP_ID,
@@ -18,6 +17,7 @@ from .const import (
     DOMAIN,
     DP_ROOM_COUNT,
 )
+from .map_manager import MapManager
 
 
 def parse_segment_names(text: str | None) -> dict[int, str]:
@@ -34,6 +34,16 @@ def parse_segment_names(text: str | None) -> dict[int, str]:
         except ValueError:
             continue
     return names
+
+
+def known_rooms(entry: TuyaRoomVacuumConfigEntry) -> dict[int, str]:
+    """Rooms known at setup: configured names plus the rooms of the cached map."""
+    names = parse_segment_names(entry.options.get(CONF_SEGMENT_NAMES))
+    layout = entry.runtime_data.map.layout
+    if layout is not None:
+        for room in layout.rooms:
+            names.setdefault(room, f"{room}")
+    return dict(sorted(names.items()))
 
 
 class TuyaRoomVacuumEntity(Entity):

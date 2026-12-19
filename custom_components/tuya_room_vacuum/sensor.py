@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 import math
 from typing import Any
 
@@ -34,7 +35,7 @@ from .const import (
     DP_WATER_LEVEL,
     STATUS_OPTIONS,
 )
-from .entity import TuyaRoomVacuumEntity
+from .entity import TuyaRoomVacuumEntity, known_rooms
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -165,7 +166,9 @@ async def async_setup_entry(
     entry: TuyaRoomVacuumConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities(TuyaVacuumSensor(entry, desc) for desc in SENSORS)
+    entities: list[SensorEntity] = [TuyaVacuumSensor(entry, desc) for desc in SENSORS]
+    entities += [LastCleanedSensor(entry, room, name) for room, name in known_rooms(entry).items()]
+    async_add_entities(entities)
 
 
 class TuyaVacuumSensor(TuyaRoomVacuumEntity, SensorEntity):
@@ -186,3 +189,28 @@ class TuyaVacuumSensor(TuyaRoomVacuumEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         fn = self.entity_description.attrs_fn
         return fn(self.client) if fn else None
+
+
+class LastCleanedSensor(TuyaRoomVacuumEntity, SensorEntity):
+    """When a room was last cleaned by a task that finished normally."""
+
+    _attr_translation_key = "last_cleaned"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, entry: TuyaRoomVacuumConfigEntry, room: int, name: str) -> None:
+        super().__init__(entry)
+        self._room = room
+        self._attr_translation_placeholders = {"room": name}
+        self._attr_unique_id = f"{entry.unique_id}_last_cleaned_{room}"
+
+    @property
+    def available(self) -> bool:
+        return True  # history is stored locally, even with the robot offline
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self._entry.runtime_data.history.last_cleaned.get(self._room)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"room_id": self._room}

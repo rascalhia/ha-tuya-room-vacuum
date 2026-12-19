@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import voluptuous as vol
-
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import callback
@@ -17,6 +15,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+import voluptuous as vol
 
 from .client import DeviceError, probe
 from .cloud import CloudError, fetch_map_files
@@ -25,13 +24,13 @@ from .const import (
     CONF_CLOUD_KEY,
     CONF_CLOUD_REGION,
     CONF_CLOUD_SECRET,
-    DEFAULT_CLOUD_REGION,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
     CONF_MAP_ID,
     CONF_MODEL,
     CONF_PROTOCOL_VERSION,
     CONF_SEGMENT_NAMES,
+    DEFAULT_CLOUD_REGION,
     DEFAULT_NAME,
     DEFAULT_PROTOCOL_VERSION,
     DOMAIN,
@@ -71,7 +70,7 @@ class TuyaRoomVacuumConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                 except DeviceError as err:
                     errors["base"] = "invalid_auth" if str(err) == "914" else "cannot_connect"
-                except Exception:  # noqa: BLE001
+                except Exception:
                     errors["base"] = "cannot_connect"
             if not errors:
                 return self.async_create_entry(
@@ -97,8 +96,12 @@ class TuyaRoomVacuumConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_LOCAL_KEY): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.PASSWORD)
                 ),
-                vol.Required(CONF_PROTOCOL_VERSION, default=DEFAULT_PROTOCOL_VERSION): SelectSelector(
-                    SelectSelectorConfig(options=PROTOCOL_VERSIONS, mode=SelectSelectorMode.DROPDOWN)
+                vol.Required(
+                    CONF_PROTOCOL_VERSION, default=DEFAULT_PROTOCOL_VERSION
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=PROTOCOL_VERSIONS, mode=SelectSelectorMode.DROPDOWN
+                    )
                 ),
                 vol.Optional(CONF_MAP_ID): str,
                 vol.Optional(CONF_MODEL): str,
@@ -156,7 +159,9 @@ class TuyaRoomVacuumOptionsFlow(OptionsFlow):
                 )
 
         current = {
-            CONF_MAP_ID: "" if entry.data.get(CONF_MAP_ID) is None else str(entry.data[CONF_MAP_ID]),
+            CONF_MAP_ID: ""
+            if entry.data.get(CONF_MAP_ID) is None
+            else str(entry.data[CONF_MAP_ID]),
             CONF_MODEL: entry.options.get(CONF_MODEL, ""),
             CONF_SEGMENT_NAMES: entry.options.get(CONF_SEGMENT_NAMES, ""),
             CONF_CLOUD_REGION: entry.options.get(CONF_CLOUD_REGION, DEFAULT_CLOUD_REGION),

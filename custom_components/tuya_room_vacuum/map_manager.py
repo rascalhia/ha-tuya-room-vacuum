@@ -63,7 +63,9 @@ class MapManager:
         if not data or "layout" not in data:
             return
         try:
-            self.layout = await self._hass.async_add_executor_job(MapLayout.from_json, data["layout"])
+            self.layout = await self._hass.async_add_executor_job(
+                MapLayout.from_json, data["layout"]
+            )
         except MapError as err:
             _LOGGER.warning("Cached map is invalid: %s", err)
             return

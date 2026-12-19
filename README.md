@@ -19,6 +19,8 @@ Most Tuya integrations expose only start/stop/dock for these robots. Room cleani
 - Consumables (side brush, main brush, filter) in %, matching the vendor app
 - **Map camera**: the vendor map (rooms coloured, names, dock, no-go zones) with the live path and position drawn from the local path DP; works with the [vacuum-card](https://github.com/denysdovhan/vacuum-card) `map` option
 - Automatic map ID tracking; a repair issue is raised if the robot's rooms change and the map is downloaded again
+- **Last cleaned** timestamp sensor per room, for automations such as "clean the rooms that waited longest"
+- Diagnostics download (secrets and the map image removed) to report problems
 - Extra commands for experimenting: `set_dp` and `clean_rooms`
 
 ## Screenshots
@@ -48,6 +50,14 @@ Screenshots from the Home Assistant mobile app (Portuguese UI). The map shown is
 | Other Tuya vacuums whose DPs start at 101 and use the JSON command channel on DP127 | ⚠️ Likely, please report |
 
 The robot must be reachable on your LAN and you need its **local key**. Home Assistant **2026.3** or newer is required.
+
+### Scope and support
+
+This integration is maintained in spare time and **only the KaBuM! Smart 900 is tested**. Other models are supported as far as users can test them and share data:
+
+- If your vacuum is not listed, open a **New device** issue with the model, the Tuya product ID, the protocol version and the **diagnostics** file. A DP capture (see [docs/PROTOCOL.md](docs/PROTOCOL.md)) helps a lot.
+- Bug reports need the diagnostics file (device page → ⋮ → **Download diagnostics**). Issues without it may be closed.
+- Pull requests are welcome, especially support for other models.
 
 ## Installation
 
@@ -105,6 +115,13 @@ Robots that upload the layout in the binary format are not supported yet (the op
 ### Finding room IDs
 
 Rooms are numbered `1..N` (N is reported by the robot). The quickest way to learn which is which: add names such as `1=Room 1`, press each button and watch where the robot goes. Then rename them in the integration options.
+
+### Last cleaned sensors
+
+Each room gets a `Last cleaned: <room>` timestamp sensor, stored across restarts. A room is updated only when a cleaning task **finishes normally** (the robot sends its "cleaning finished" event); tasks that are stopped, sent home or end in an error do not count.
+
+- Room cleaning (buttons, `vacuum.clean_area`, `clean_rooms`, or rooms chosen in the vendor app): the rooms in the command.
+- Whole-home cleaning: with the map configured, the rooms whose floor the path actually covered (driving through a room to reach another does not count). Without the map, whole-home cleaning does not update the sensors.
 
 ### Clean by area
 
@@ -191,6 +208,10 @@ Controle local (sem nuvem) de robôs aspiradores Tuya no Home Assistant, **com l
 **Mapa (opcional):** nas opções da integração, preencha o Access ID, o Access Secret e a região da nuvem Tuya (as mesmas credenciais do wizard do tinytuya). O mapa é baixado uma vez e guardado; a posição e o trajeto ao vivo vêm do DP123 local, então funciona com o robô bloqueado na internet. A entidade `camera.<nome>_map` serve no `map:` do vacuum-card.
 
 **Prints:** veja a seção [Screenshots](#screenshots), feita no app em português. O mapa nos prints é um exemplo sintético, não uma casa real.
+
+**Última limpeza:** cada cômodo ganha um sensor de data/hora da última limpeza, guardado entre reinícios. Só conta tarefa que termina normalmente; na limpeza da casa toda, com o mapa configurado, valem os cômodos que o trajeto realmente cobriu.
+
+**Suporte:** só o KaBuM! Smart 900 é testado. Para outros modelos ou erros, abra uma issue com o arquivo de diagnóstico (página do dispositivo → ⋮ → Baixar diagnósticos).
 
 **Limpeza por área:** na entidade do aspirador → ⚙️ → **Mapear segmentos do aspirador para áreas**, depois use `vacuum.clean_area` com as suas áreas.
 

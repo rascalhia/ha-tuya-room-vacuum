@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import contextlib
 import logging
 import queue
 import threading
@@ -13,6 +14,7 @@ import tinytuya
 
 from .const import (
     DP_COMMAND,
+    DP_EVENT,
     DP_PATH,
     HEARTBEAT_INTERVAL,
     IGNORED_ERRORS,
@@ -72,6 +74,9 @@ class TuyaVacuumClient:
         self.last_map_id: int | None = None
         self.last_segments: list[int] | None = None
         self.last_command: dict[str, Any] | None = None
+        self.last_command_time: float | None = None  # monotonic, when segments were seen
+        self.event_seq = 0  # incremented for every non-"0" DP128 event
+        self.last_event: str | None = None
 
     # ---- lifecycle -------------------------------------------------
 
@@ -108,14 +113,12 @@ class TuyaVacuumClient:
             try:
                 self._session()
                 backoff = RECONNECT_MIN
-            except Exception as err:  # noqa: BLE001 - the thread must never die
+            except Exception as err:  # the thread must never die
                 _LOGGER.debug("Connection to %s lost: %s", self._host, err)
             finally:
                 if self._dev is not None:
-                    try:
+                    with contextlib.suppress(Exception):
                         self._dev.close()
-                    except Exception:  # noqa: BLE001
-                        pass
                     self._dev = None
                 if self.available:
                     self.available = False
@@ -147,9 +150,11 @@ class TuyaVacuumClient:
                     dps = self._queue.get_nowait()
                 except queue.Empty:
                     break
-                _LOGGER.debug("Sending %s", {k: (v if k != DP_COMMAND else "<json>") for k, v in dps.items()})
+                _LOGGER.debug(
+                    "Sending %s", {k: (v if k != DP_COMMAND else "<json>") for k, v in dps.items()}
+                )
                 if len(dps) == 1:
-                    (dp, value), = dps.items()
+                    ((dp, value),) = dps.items()
                     res = dev.set_value(dp, value, nowait=True)
                 else:
                     res = dev.set_multiple_values(dps, nowait=True)
@@ -185,8 +190,8 @@ class TuyaVacuumClient:
         if not isinstance(dps, dict) or not dps:
             return False
         changed = False
-        for key, value in dps.items():
-            key = str(key)
+        for raw_key, value in dps.items():
+            key = str(raw_key)
             if key == str(DP_PATH):
                 decoded = decode_json_dp(value)
                 if decoded and self.path.update(decoded):
@@ -201,8 +206,20 @@ class TuyaVacuumClient:
                         self.last_map_id = map_id
                     if segs is not None:
                         self.last_segments = segs
+                        self.last_command_time = time.monotonic()
                     changed = True
                 continue
+            if (
+                key == str(DP_EVENT)
+                and key in self.dps  # the first status only reports the last code
+                and str(value) not in ("", "0")
+                and self.dps.get(key) != value
+            ):
+                # Events pulse "0" -> code; count each transition (status polls repeat
+                # the last code and must not count again).
+                self.event_seq += 1
+                self.last_event = str(value)
+                changed = True
             if self.dps.get(key) != value:
                 self.dps[key] = value
                 changed = True

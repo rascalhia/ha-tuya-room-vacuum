@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Protocol notes
+    url: https://github.com/rascalhia/ha-tuya-room-vacuum/blob/main/docs/PROTOCOL.md
+    about: Data points, the room-clean command and the map format.

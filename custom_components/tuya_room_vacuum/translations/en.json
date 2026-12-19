@@ -126,6 +126,9 @@
       },
       "filter": {
         "name": "Filter"
+      },
+      "last_cleaned": {
+        "name": "Last cleaned: {room}"
       }
     },
     "camera": {
