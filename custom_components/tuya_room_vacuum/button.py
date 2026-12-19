@@ -11,8 +11,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import TuyaRoomVacuumConfigEntry
 from .client import DeviceError
 from .cloud import CloudError
-from .const import CONF_SEGMENT_NAMES, DP_COMMAND
-from .entity import TuyaRoomVacuumEntity, parse_segment_names
+from .const import DP_COMMAND
+from .entity import TuyaRoomVacuumEntity, known_rooms
 from .protocol import build_room_clean
 from .vacuum_map import MapError
 
@@ -23,13 +23,8 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     # Rooms come from the configured names plus the cached map (DP114 may not have arrived yet).
-    names = parse_segment_names(entry.options.get(CONF_SEGMENT_NAMES))
-    layout = entry.runtime_data.map.layout
-    if layout is not None:
-        for room in layout.rooms:
-            names.setdefault(room, f"{room}")
     entities: list[ButtonEntity] = [
-        RoomCleanButton(entry, room, name) for room, name in sorted(names.items())
+        RoomCleanButton(entry, room, name) for room, name in known_rooms(entry).items()
     ]
     if entry.runtime_data.map.cloud_configured:
         entities.append(RefreshMapButton(entry))

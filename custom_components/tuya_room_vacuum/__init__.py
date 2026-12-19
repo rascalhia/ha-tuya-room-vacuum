@@ -19,6 +19,7 @@ from .const import (
     DEFAULT_PROTOCOL_VERSION,
     DOMAIN,
 )
+from .history_store import CleaningHistory, history_store_key
 from .map_manager import MapManager, store_key
 
 PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON, Platform.CAMERA]
@@ -28,6 +29,7 @@ PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON, Platform.CAMERA]
 class RuntimeData:
     client: TuyaVacuumClient
     map: MapManager
+    history: CleaningHistory
 
 
 type TuyaRoomVacuumConfigEntry = ConfigEntry[RuntimeData]
@@ -47,7 +49,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
     signal = signal_update(entry.entry_id)
     map_manager = MapManager(hass, entry, signal)
     await map_manager.async_load()
-    entry.runtime_data = RuntimeData(client, map_manager)
+    history = CleaningHistory(hass, entry.entry_id)
+    await history.async_load()
+    entry.runtime_data = RuntimeData(client, map_manager, history)
 
     @callback
     def _on_update() -> None:
@@ -58,6 +62,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
                 entry, data={**entry.data, CONF_MAP_ID: seen}
             )
         map_manager.check_map_id(seen)
+        history.async_update(client, map_manager)
         async_dispatcher_send(hass, signal)
 
     def _notify() -> None:
@@ -91,3 +96,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEnt
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await Store(hass, 1, store_key(entry.entry_id)).async_remove()
+    await Store(hass, 1, history_store_key(entry.entry_id)).async_remove()

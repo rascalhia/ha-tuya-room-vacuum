@@ -36,6 +36,16 @@ def parse_segment_names(text: str | None) -> dict[int, str]:
     return names
 
 
+def known_rooms(entry: TuyaRoomVacuumConfigEntry) -> dict[int, str]:
+    """Rooms known at setup: configured names plus the rooms of the cached map."""
+    names = parse_segment_names(entry.options.get(CONF_SEGMENT_NAMES))
+    layout = entry.runtime_data.map.layout
+    if layout is not None:
+        for room in layout.rooms:
+            names.setdefault(room, f"{room}")
+    return dict(sorted(names.items()))
+
+
 class TuyaRoomVacuumEntity(Entity):
     """Base entity: listens to the client and shares the device."""
 

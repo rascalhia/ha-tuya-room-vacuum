@@ -13,6 +13,7 @@ import tinytuya
 
 from .const import (
     DP_COMMAND,
+    DP_EVENT,
     DP_PATH,
     HEARTBEAT_INTERVAL,
     IGNORED_ERRORS,
@@ -72,6 +73,9 @@ class TuyaVacuumClient:
         self.last_map_id: int | None = None
         self.last_segments: list[int] | None = None
         self.last_command: dict[str, Any] | None = None
+        self.last_command_time: float | None = None  # monotonic, when segments were seen
+        self.event_seq = 0  # incremented for every non-"0" DP128 event
+        self.last_event: str | None = None
 
     # ---- lifecycle -------------------------------------------------
 
@@ -201,8 +205,20 @@ class TuyaVacuumClient:
                         self.last_map_id = map_id
                     if segs is not None:
                         self.last_segments = segs
+                        self.last_command_time = time.monotonic()
                     changed = True
                 continue
+            if (
+                key == str(DP_EVENT)
+                and key in self.dps  # the first status only reports the last code
+                and str(value) not in ("", "0")
+                and self.dps.get(key) != value
+            ):
+                # Events pulse "0" -> code; count each transition (status polls repeat
+                # the last code and must not count again).
+                self.event_seq += 1
+                self.last_event = str(value)
+                changed = True
             if self.dps.get(key) != value:
                 self.dps[key] = value
                 changed = True

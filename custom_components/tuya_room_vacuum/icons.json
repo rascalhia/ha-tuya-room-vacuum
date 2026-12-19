@@ -35,6 +35,9 @@
       },
       "water_level": {
         "default": "mdi:water"
+      },
+      "last_cleaned": {
+        "default": "mdi:calendar-check"
       }
     },
     "camera": {

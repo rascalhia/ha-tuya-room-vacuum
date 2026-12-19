@@ -93,6 +93,7 @@ class MapLayout:
     dock: tuple[int, int] | None = None
     zones: list[list[tuple[int, int]]] = field(default_factory=list)
     rooms: dict[int, tuple[float, float]] = field(default_factory=dict)  # id -> centroid (px)
+    room_sizes: dict[int, int] = field(default_factory=dict)  # id -> pixel count
 
     @classmethod
     def from_json(cls, payload: dict[str, Any]) -> MapLayout:
@@ -119,10 +120,10 @@ class MapLayout:
             verts = area.get("vertexs") if isinstance(area, dict) else None
             if verts and area.get("active") == "forbid":
                 layout.zones.append([(int(x), int(y)) for x, y in verts])
-        layout.rooms = layout._centroids()
+        layout.rooms, layout.room_sizes = layout._room_stats()
         return layout
 
-    def _centroids(self) -> dict[int, tuple[float, float]]:
+    def _room_stats(self) -> tuple[dict[int, tuple[float, float]], dict[int, int]]:
         sums: dict[int, list[int]] = {}
         w = self.width
         for idx, value in enumerate(self.grid):
@@ -132,7 +133,23 @@ class MapLayout:
             acc[0] += idx % w
             acc[1] += idx // w
             acc[2] += 1
-        return {room: (sx / n, sy / n) for room, (sx, sy, n) in sorted(sums.items())}
+        centroids = {room: (sx / n, sy / n) for room, (sx, sy, n) in sorted(sums.items())}
+        sizes = {room: n for room, (_, _, n) in sorted(sums.items())}
+        return centroids, sizes
+
+    def grid_cell(self, x_mm: float, y_mm: float) -> tuple[int, int] | None:
+        """Map millimetres -> (column, row) in the raw grid, or None if outside."""
+        col = int((x_mm / 1000 - self.x_min) / self.resolution)
+        row = int((y_mm / 1000 - self.y_min) / self.resolution)
+        if 0 <= col < self.width and 0 <= row < self.height:
+            return col, row
+        return None
+
+    def room_at_cell(self, col: int, row: int) -> int | None:
+        value = self.grid[row * self.width + col]
+        if value in (PIXEL_WALL, PIXEL_UNKNOWN, PIXEL_UNASSIGNED):
+            return None
+        return value
 
     def to_pixel(self, x_mm: float, y_mm: float) -> tuple[float, float]:
         """Map millimetres -> pixel in the (vertically flipped) image."""
