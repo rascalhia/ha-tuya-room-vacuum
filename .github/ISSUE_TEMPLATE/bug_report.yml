@@ -45,7 +45,9 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: Device page → ⋮ → Download diagnostics, then drag the file here. Secrets and the map image are removed automatically.
+      description: |
+        Device page → ⋮ → Download diagnostics, then drag the file here. Secrets and the map image are removed automatically.
+        The file also has a `custom_components` section added by Home Assistant that lists all your custom integrations. You may delete it before uploading if you prefer.
     validations:
       required: true
   - type: textarea

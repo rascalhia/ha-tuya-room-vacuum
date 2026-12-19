@@ -42,6 +42,102 @@ Screenshots from the Home Assistant mobile app (Portuguese UI). The map shown is
 
 </details>
 
+## Before and after
+
+The same robot (KaBuM! Smart 900) and the same [vacuum-card](https://github.com/denysdovhan/vacuum-card), first with a Tuya **cloud** integration (Xtend Tuya), then with this integration. The map on the right is the synthetic example, not a real home.
+
+| Before: Tuya cloud integration | After: Tuya Room Vacuum (local) |
+|---|---|
+| <img src="docs/images/before_cloud.png" width="320"> | <img src="docs/images/after_local.png" width="320"> |
+
+| | Before (as configured above) | After |
+|---|---|---|
+| Connection | Tuya cloud | Local (LAN); cloud optional, only to download the map |
+| Works with the robot blocked from the internet | ❌ | ✅ |
+| Status | Generic (docked, cleaning…) | Detailed (cleaning rooms, returning, emptying dustbin, charging, fully charged, error) |
+| Map | — | Rooms, names, dock, no-go zones, live path and position |
+| Room cleaning | ❌ (vendor app only) | One shortcut per room + `vacuum.clean_area` with Home Assistant areas |
+| Consumables | — | Filter, side brush, main brush (% like the app) |
+| Cleaning stats | — | Current task area/time, lifetime totals, last cleaned per room |
+
+"—" means not available in the "before" setup shown here; other cloud integrations may expose some of it.
+
+<details>
+<summary>Card configuration (before)</summary>
+
+```yaml
+type: custom:vacuum-card
+entity: vacuum.robot_vacuum_cloud
+show_toolbar: true
+show_name: false
+```
+
+</details>
+
+<details>
+<summary>Card configuration (after)</summary>
+
+Entity IDs depend on your vacuum's name and area; these use a vacuum named "Robot vacuum".
+
+```yaml
+type: custom:vacuum-card
+entity: vacuum.robot_vacuum
+battery_entity: sensor.robot_vacuum_battery
+map: camera.robot_vacuum_map
+map_refresh: 5
+show_toolbar: true
+show_name: false
+compact_view: false
+stats:
+  default:
+    - entity_id: sensor.robot_vacuum_filter
+      unit: "%"
+      subtitle: Filter
+    - entity_id: sensor.robot_vacuum_side_brush
+      unit: "%"
+      subtitle: Side brush
+    - entity_id: sensor.robot_vacuum_main_brush
+      unit: "%"
+      subtitle: Main brush
+  cleaning:
+    - entity_id: sensor.robot_vacuum_cleaned_area
+      unit: m²
+      subtitle: Area
+    - entity_id: sensor.robot_vacuum_cleaning_time
+      unit: min
+      subtitle: Time
+shortcuts:
+  - name: Living room
+    service: button.press
+    target:
+      entity_id: button.robot_vacuum_clean_living_room
+    icon: mdi:sofa
+  - name: Kitchen
+    service: button.press
+    target:
+      entity_id: button.robot_vacuum_clean_kitchen
+    icon: mdi:silverware-fork-knife
+  - name: Office
+    service: button.press
+    target:
+      entity_id: button.robot_vacuum_clean_office
+    icon: mdi:desk
+  - name: Bedroom
+    service: button.press
+    target:
+      entity_id: button.robot_vacuum_clean_bedroom
+    icon: mdi:bed-king-outline
+  - name: Bathroom
+    service: button.press
+    target:
+      entity_id: button.robot_vacuum_clean_bathroom
+    icon: mdi:shower
+```
+
+The vacuum-card also shows a **locate** button, which this integration does not support (no local DP found). Pressing it shows an error.
+
+</details>
+
 ## Compatibility
 
 | Device | Status |
@@ -206,6 +302,8 @@ Controle local (sem nuvem) de robôs aspiradores Tuya no Home Assistant, **com l
 **Protocolo e formato do mapa:** veja [docs/PROTOCOL.md](docs/PROTOCOL.md). Diferente do Tuya Vacuum Maps, que só lê o mapa no formato binário e não controla o robô, esta integração controla o robô localmente, faz limpeza por cômodo e lê o mapa em JSON (o erro `Map layout version 123` daquela integração indica esse formato).
 
 **Mapa (opcional):** nas opções da integração, preencha o Access ID, o Access Secret e a região da nuvem Tuya (as mesmas credenciais do wizard do tinytuya). O mapa é baixado uma vez e guardado; a posição e o trajeto ao vivo vêm do DP123 local, então funciona com o robô bloqueado na internet. A entidade `camera.<nome>_map` serve no `map:` do vacuum-card.
+
+**Antes e depois:** a seção [Before and after](#before-and-after) compara o mesmo robô e o mesmo vacuum-card com uma integração Tuya na nuvem (Xtend Tuya) e com esta integração, com a configuração dos dois cards.
 
 **Prints:** veja a seção [Screenshots](#screenshots), feita no app em português. O mapa nos prints é um exemplo sintético, não uma casa real.
 

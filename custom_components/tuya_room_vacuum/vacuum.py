@@ -46,7 +46,7 @@ def segment_id(map_id: int, room: int) -> str:
 
 
 def parse_segment_id(value: str) -> int:
-    """Accept '1772282929_4' or '4'."""
+    """Accept '1234567890_4' or '4'."""
     return int(str(value).rsplit("_", 1)[-1])
 
 
