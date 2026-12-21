@@ -4,3 +4,14 @@ updates:
     directory: /
     schedule:
       interval: monthly
+
+  # Test dependencies (requirements_test.txt). A new
+  # pytest-homeassistant-custom-component also brings a newer Home Assistant.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The version users get is pinned in manifest.json; it is updated together
+      # with requirements_test.txt through the "Check tinytuya version" issue.
+      - dependency-name: tinytuya
