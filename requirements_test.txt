@@ -3,3 +3,7 @@ pytest-homeassistant-custom-component==0.13.375
 tinytuya==1.22.0
 lz4
 PyTurboJPEG
+# habluetooth 10 removed habluetooth.util.recover_adapter, which the test plugin's
+# bluetooth fixture patches. Remove this pin once pytest-homeassistant-custom-component
+# supports habluetooth 10.
+habluetooth<10
