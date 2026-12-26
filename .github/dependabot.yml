@@ -15,3 +15,6 @@ updates:
       # The version users get is pinned in manifest.json; it is updated together
       # with requirements_test.txt through the "Check tinytuya version" issue.
       - dependency-name: tinytuya
+      # Held below 10 on purpose (see requirements_test.txt). Remove this entry
+      # together with the pin once the test plugin supports habluetooth 10.
+      - dependency-name: habluetooth
