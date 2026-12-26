@@ -52,6 +52,7 @@ async def async_get_config_entry_diagnostics(
         },
         "device": {
             "available": client.available,
+            "status_refused": client.status_refused,
             "dps": {key: _dp_value(key, value) for key, value in sorted(client.dps.items())},
             "last_command": client.last_command,
             "last_segments": client.last_segments,

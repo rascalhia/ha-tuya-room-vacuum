@@ -69,7 +69,10 @@ class TuyaRoomVacuumConfigFlow(ConfigFlow, domain=DOMAIN):
                         user_input[CONF_PROTOCOL_VERSION],
                     )
                 except DeviceError as err:
-                    errors["base"] = "invalid_auth" if str(err) == "914" else "cannot_connect"
+                    errors["base"] = {
+                        "914": "invalid_auth",
+                        "status_refused": "status_refused",
+                    }.get(str(err), "cannot_connect")
                 except Exception:
                     errors["base"] = "cannot_connect"
             if not errors:

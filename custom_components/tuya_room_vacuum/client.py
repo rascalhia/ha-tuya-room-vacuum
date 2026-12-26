@@ -18,8 +18,10 @@ from .const import (
     DP_PATH,
     HEARTBEAT_INTERVAL,
     IGNORED_ERRORS,
+    NO_DATA_TIMEOUT,
     RECONNECT_MAX,
     RECONNECT_MIN,
+    REFUSED_POLLS,
     SOCKET_TIMEOUT,
     STATUS_POLL_INTERVAL,
 )
@@ -38,14 +40,29 @@ def _is_error(result: Any) -> str | None:
     return None
 
 
+def is_status_refused(result: Any) -> bool:
+    """True if the robot answered a status query with "json obj data unvalid"."""
+    return _is_error(result) is not None and "data unvalid" in str(result.get("Payload"))
+
+
+def _create_device(dev_id: str, host: str, key: str, version: float) -> tinytuya.Device:
+    dev = tinytuya.Device(dev_id, host, key, version=version)
+    # On "data unvalid", tinytuya switches to its "device22" mode for good and then only
+    # queries DP 1, which these robots don't have: every later status comes back empty.
+    dev.disabledetect = True
+    return dev
+
+
 def probe(dev_id: str, host: str, key: str, version: str) -> dict[str, Any]:
     """Connect once and return the DPs (used by the config flow). Blocking."""
-    dev = tinytuya.Device(dev_id, host, key, version=float(version))
+    dev = _create_device(dev_id, host, key, float(version))
     dev.set_socketTimeout(5)
     try:
         result = dev.status()
     finally:
         dev.close()
+    if is_status_refused(result):
+        raise DeviceError("status_refused")
     err = _is_error(result)
     if err:
         raise DeviceError(err)
@@ -70,6 +87,9 @@ class TuyaVacuumClient:
 
         self.dps: dict[str, Any] = {}
         self.available = False
+        self.status_refused = False  # connected, but the robot won't report its status
+        self._refused_count = 0
+        self._last_data = 0.0  # monotonic, last message with DPs
         self.path = PathTracker()
         self.last_map_id: int | None = None
         self.last_segments: list[int] | None = None
@@ -128,21 +148,26 @@ class TuyaVacuumClient:
             backoff = min(backoff * 2, RECONNECT_MAX)
 
     def _session(self) -> None:
-        dev = tinytuya.Device(self._dev_id, self._host, self._key, version=self._version)
+        dev = _create_device(self._dev_id, self._host, self._key, self._version)
         dev.set_socketPersistent(True)
         dev.set_socketTimeout(SOCKET_TIMEOUT)
         self._dev = dev
 
         result = dev.status()
-        err = _is_error(result)
-        if err:
+        if is_status_refused(result):
+            # Commands still work in this state, so stay connected.
+            self._status_refused()
+        elif _is_error(result):
             raise DeviceError(f"initial status failed: {result}")
+        elif not isinstance(result, dict) or not result.get("dps"):
+            raise DeviceError("initial status is empty")
+        else:
+            self._handle(result)
         self.available = True
         _LOGGER.info("Connected to %s", self._host)
-        self._handle(result)
         self._fire()
 
-        last_hb = last_poll = time.monotonic()
+        last_hb = last_poll = self._last_data = time.monotonic()
         while not self._stop.is_set():
             # send pending commands
             while True:
@@ -162,7 +187,9 @@ class TuyaVacuumClient:
                     raise DeviceError(f"send failed: {res}")
 
             data = dev.receive()
-            if data:
+            if is_status_refused(data):
+                self._status_refused()  # late answer to a status poll
+            elif data:
                 err = _is_error(data)
                 if err and err not in IGNORED_ERRORS:
                     raise DeviceError(f"error received: {data}")
@@ -173,14 +200,34 @@ class TuyaVacuumClient:
             if now - last_poll >= STATUS_POLL_INTERVAL:
                 last_poll = last_hb = now
                 res = dev.status()
-                err = _is_error(res)
-                if err and err not in IGNORED_ERRORS:
-                    raise DeviceError(f"watchdog: {res}")
-                if not err and self._handle(res):
-                    self._fire()
+                if is_status_refused(res):
+                    self._status_refused()
+                else:
+                    err = _is_error(res)
+                    if err and err not in IGNORED_ERRORS:
+                        raise DeviceError(f"watchdog: {res}")
+                    if not err and self._handle(res):
+                        self._fire()
+                    if time.monotonic() - self._last_data >= NO_DATA_TIMEOUT:
+                        raise DeviceError("no data received")
             elif now - last_hb >= HEARTBEAT_INTERVAL:
                 last_hb = now
                 dev.heartbeat(nowait=True)
+
+    def _status_refused(self) -> None:
+        """Count a refused status query; report it once it is clearly not a one-off."""
+        self._last_data = time.monotonic()  # the robot did answer: reconnecting won't help
+        self._refused_count += 1
+        if self.status_refused or self._refused_count < REFUSED_POLLS:
+            return
+        self.status_refused = True
+        self.dps.clear()  # stale values would look like the current state
+        _LOGGER.warning(
+            "The vacuum at %s accepts commands but refuses to report its status "
+            "(data unvalid). If its internet access is blocked, allow it for a few minutes",
+            self._host,
+        )
+        self._fire()
 
     def _handle(self, data: Any) -> bool:
         """Process a message from the vacuum. Return True if state changed."""
@@ -189,7 +236,12 @@ class TuyaVacuumClient:
         dps = data.get("dps")
         if not isinstance(dps, dict) or not dps:
             return False
-        changed = False
+        self._last_data = time.monotonic()
+        self._refused_count = 0
+        changed = self.status_refused
+        if self.status_refused:
+            self.status_refused = False
+            _LOGGER.info("The vacuum at %s is reporting its status again", self._host)
         for raw_key, value in dps.items():
             key = str(raw_key)
             if key == str(DP_PATH):

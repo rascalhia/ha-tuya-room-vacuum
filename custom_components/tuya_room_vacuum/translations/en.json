@@ -24,7 +24,8 @@
     "error": {
       "cannot_connect": "Could not connect to the vacuum. Check the IP address and protocol version.",
       "invalid_auth": "Wrong local key or protocol version.",
-      "invalid_map_id": "The map ID must be a number."
+      "invalid_map_id": "The map ID must be a number.",
+      "status_refused": "The vacuum answered, but refuses to report its status. If its internet access is blocked, allow it for a few minutes and try again."
     },
     "abort": {
       "already_configured": "This vacuum is already configured."
@@ -135,6 +136,12 @@
       "map": {
         "name": "Map"
       }
+    }
+  },
+  "issues": {
+    "status_refused": {
+      "title": "{name} is not reporting its status",
+      "description": "The robot is connected and accepts commands, but it refuses to report its status, battery and position (it answers `data unvalid`). The entities stay unknown until it recovers.\n\nIf its internet access is blocked, allow it for a few minutes and restart the robot. If it is not blocked, restart the robot.\n\nThis message goes away by itself when the robot reports its status again."
     }
   }
 }

@@ -24,6 +24,7 @@ class FakeClient:
     def __init__(self, dev_id: str, host: str, key: str, version: str) -> None:
         self.dps: dict[str, Any] = {"101": False, "105": "fullcharge", "106": 100, "114": 3}
         self.available = False
+        self.status_refused = False
         self.path = PathTracker()
         self.last_map_id: int | None = None
         self.last_segments: list[int] | None = None

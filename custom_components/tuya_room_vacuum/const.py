@@ -95,4 +95,6 @@ HEARTBEAT_INTERVAL = 10.0
 STATUS_POLL_INTERVAL = 60.0
 RECONNECT_MIN = 5.0
 RECONNECT_MAX = 60.0
+NO_DATA_TIMEOUT = 300.0  # reconnect after this long without any DP
+REFUSED_POLLS = 3  # consecutive refused status queries before reporting it
 IGNORED_ERRORS = {"904"}  # periodic packet tinytuya cannot decode

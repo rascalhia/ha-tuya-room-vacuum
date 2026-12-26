@@ -7,8 +7,9 @@ import json
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
+from custom_components.tuya_room_vacuum.const import DOMAIN
 from custom_components.tuya_room_vacuum.diagnostics import async_get_config_entry_diagnostics
 
 
@@ -121,3 +122,27 @@ async def test_diagnostics_redacts_secrets(hass: HomeAssistant, config_entry, fa
     assert diag["device"]["dps"]["105"] == "fullcharge"
     assert diag["map"] is None
     assert "0123456789abcdef" not in json.dumps(diag)
+
+
+async def test_status_refused_raises_and_clears_repair(
+    hass: HomeAssistant, config_entry, fake_client
+) -> None:
+    client = await _setup(hass, config_entry, fake_client)
+    issues = ir.async_get(hass)
+    issue_id = f"status_refused_{config_entry.entry_id}"
+    vacuum_id = _entity_id(hass, "vacuum", "_vacuum")
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+    client.push(dps={}, status_refused=True)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert hass.states.get(vacuum_id).state == "unknown"
+
+    # Commands keep working in this state.
+    await hass.services.async_call("vacuum", "start", {"entity_id": vacuum_id}, blocking=True)
+    assert client.sent[-1] == {101: True}
+
+    client.push(dps={"105": "fullcharge"}, status_refused=False)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert hass.states.get(vacuum_id).state == "docked"

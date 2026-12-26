@@ -279,6 +279,7 @@ Tuya Vacuum Maps (through the `tuya-vacuum` library) decodes the **binary** layo
 - Locate is not supported (no local DP found).
 - Suction and water level are read-only for now.
 - Room names are not exposed locally nor in the map files; they are configured in the integration instead.
+- The tested robot can stop reporting its status while blocked from the internet: it still accepts commands, but answers status queries with `data unvalid`. It worked blocked for days before this happened, and allowing internet access brought it back; what triggers it is not known yet. The integration raises a repair while this lasts.
 - Re-mapping the home in the vendor app changes the map ID and room IDs; the integration raises a repair to remap areas.
 
 ## Disclaimer
@@ -302,6 +303,8 @@ Controle local (sem nuvem) de robôs aspiradores Tuya no Home Assistant, **com l
 **Protocolo e formato do mapa:** veja [docs/PROTOCOL.md](docs/PROTOCOL.md). Diferente do Tuya Vacuum Maps, que só lê o mapa no formato binário e não controla o robô, esta integração controla o robô localmente, faz limpeza por cômodo e lê o mapa em JSON (o erro `Map layout version 123` daquela integração indica esse formato).
 
 **Mapa (opcional):** nas opções da integração, preencha o Access ID, o Access Secret e a região da nuvem Tuya (as mesmas credenciais do wizard do tinytuya). O mapa é baixado uma vez e guardado; a posição e o trajeto ao vivo vêm do DP123 local, então funciona com o robô bloqueado na internet. A entidade `camera.<nome>_map` serve no `map:` do vacuum-card.
+
+**Robô bloqueado na internet:** o robô testado funcionou bloqueado por dias, mas depois parou de informar o status (respondia `data unvalid`), embora ainda aceitasse comandos. Liberar a internet resolveu; o gatilho ainda não é conhecido. A integração mostra um aviso em Reparos enquanto isso durar.
 
 **Antes e depois:** a seção [Before and after](#before-and-after) compara o mesmo robô e o mesmo vacuum-card com uma integração Tuya na nuvem (Xtend Tuya) e com esta integração, com a configuração dos dois cards.
 
