@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
@@ -21,6 +22,8 @@ from .const import (
 )
 from .history_store import CleaningHistory, history_store_key
 from .map_manager import MapManager, store_key
+
+STATUS_REFUSED_URL = "https://github.com/rascalhia/ha-tuya-room-vacuum#known-limitations"
 
 PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON, Platform.CAMERA]
 
@@ -37,6 +40,26 @@ type TuyaRoomVacuumConfigEntry = ConfigEntry[RuntimeData]
 
 def signal_update(entry_id: str) -> str:
     return f"{DOMAIN}_{entry_id}_update"
+
+
+def _update_status_issue(
+    hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntry, refused: bool
+) -> None:
+    """Repair issue while the robot refuses to report its status."""
+    issue_id = f"status_refused_{entry.entry_id}"
+    if not refused:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="status_refused",
+        translation_placeholders={"name": entry.title},
+        learn_more_url=STATUS_REFUSED_URL,
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntry) -> bool:
@@ -61,6 +84,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
             hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAP_ID: seen})
         map_manager.check_map_id(seen)
         history.async_update(client, map_manager)
+        _update_status_issue(hass, entry, client.status_refused)
         async_dispatcher_send(hass, signal)
 
     def _notify() -> None:
@@ -89,6 +113,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
 async def async_unload_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     await hass.async_add_executor_job(entry.runtime_data.client.stop)
+    _update_status_issue(hass, entry, False)
     return unloaded
 
 

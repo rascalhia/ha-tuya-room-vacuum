@@ -24,7 +24,8 @@
     "error": {
       "cannot_connect": "Não foi possível conectar ao robô. Confira o IP e a versão do protocolo.",
       "invalid_auth": "Local key ou versão do protocolo incorreta.",
-      "invalid_map_id": "O mapId precisa ser um número."
+      "invalid_map_id": "O mapId precisa ser um número.",
+      "status_refused": "O robô respondeu, mas se recusa a informar o status. Se a internet dele estiver bloqueada, libere por alguns minutos e tente de novo."
     },
     "abort": {
       "already_configured": "Este robô já está configurado."
@@ -135,6 +136,12 @@
       "map": {
         "name": "Mapa"
       }
+    }
+  },
+  "issues": {
+    "status_refused": {
+      "title": "{name} não está informando o status",
+      "description": "O robô está conectado e aceita comandos, mas se recusa a informar status, bateria e posição (responde `data unvalid`). As entidades ficam como desconhecidas até ele voltar ao normal.\n\nSe a internet do robô estiver bloqueada, libere por alguns minutos e reinicie o robô. Se não estiver, reinicie o robô.\n\nEste aviso some sozinho quando o robô voltar a informar o status."
     }
   }
 }
