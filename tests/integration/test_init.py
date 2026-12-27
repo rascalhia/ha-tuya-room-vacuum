@@ -114,14 +114,79 @@ async def test_interrupted_task_does_not_update(
 
 
 async def test_diagnostics_redacts_secrets(hass: HomeAssistant, config_entry, fake_client) -> None:
-    await _setup(hass, config_entry, fake_client)
+    client = await _setup(hass, config_entry, fake_client)
+    client.dps |= {"109": "max", "130": "QUJDREVGMDEyMzQ1", "131": "MTIzYWJjZGVmMTIzYWJjZGVmMTI="}
+    client.dps["105"] = "dustcenterworking"
+    client.last_command = {
+        "dInfo": {"userId": "user-secret"},
+        "data": {"cmds": [{"data": {"mapId": 987654321, "segmentId": [2]}, "infoType": 21023}]},
+    }
+    config_entry.runtime_data.map.last_error = "download failed: https://example.com/map?sign=abc"
     diag = await async_get_config_entry_diagnostics(hass, config_entry)
     data = diag["entry"]["data"]
-    for key in ("local_key", "host", "device_id"):
+    for key in ("local_key", "host", "device_id", "map_id"):
         assert data[key] == "**REDACTED**"
-    assert diag["device"]["dps"]["105"] == "fullcharge"
+    dps = diag["device"]["dps"]
+    assert dps["105"] == "dustcenterworking"
+    assert dps["109"] == "max"
+    assert dps["130"] == "<16 chars>"
+    assert diag["entry"]["options"]["segment_names"] == [1, 2, 3]
+    assert diag["map_cloud"]["last_error"] == "download failed"
+    command = diag["device"]["last_command"]["data"]["cmds"][0]
+    assert command["data"]["segmentId"] == [2]
     assert diag["map"] is None
-    assert "0123456789abcdef" not in json.dumps(diag)
+    text = json.dumps(diag)
+    for secret in ("0123456789abcdef", "user-secret", "987654321", "MTIzYWJj", "Kitchen", "sign="):
+        assert secret not in text
+
+
+async def test_times_are_whole_numbers(hass: HomeAssistant, config_entry, fake_client) -> None:
+    client = await _setup(hass, config_entry, fake_client)
+    time_id = _entity_id(hass, "sensor", "_clean_time")
+    for seconds, minutes in ((2, "0"), (541, "9"), (3611, "60")):
+        client.dps["107"] = seconds
+        client.push()
+        await hass.async_block_till_done()
+        assert hass.states.get(time_id).state == minutes
+    assert hass.states.get(time_id).attributes["unit_of_measurement"] == "min"
+
+    client.dps["116"] = 330911
+    client.push()
+    await hass.async_block_till_done()
+    total = hass.states.get(_entity_id(hass, "sensor", "_total_time"))
+    assert total.state == "91.9"
+    assert total.attributes["unit_of_measurement"] == "h"
+
+
+async def test_times_after_update_from_0_6_1(
+    hass: HomeAssistant, config_entry, fake_client
+) -> None:
+    """0.6.1 stored "show in minutes/hours" in the entity registry."""
+    config_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for key, unit in (("clean_time", "min"), ("total_time", "h")):
+        entry = registry.async_get_or_create(
+            "sensor", DOMAIN, f"{config_entry.unique_id}_{key}", config_entry=config_entry
+        )
+        registry.async_update_entity_options(
+            entry.entity_id, "sensor.private", {"suggested_unit_of_measurement": unit}
+        )
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    client = fake_client.instances[-1]
+    client.dps |= {"107": 3611, "116": 330911}
+    client.push()
+    await hass.async_block_till_done()
+    assert hass.states.get(_entity_id(hass, "sensor", "_clean_time")).state == "60"
+    assert hass.states.get(_entity_id(hass, "sensor", "_total_time")).state == "91.9"
+
+
+async def test_whole_home_status(hass: HomeAssistant, config_entry, fake_client) -> None:
+    client = await _setup(hass, config_entry, fake_client)
+    client.dps |= {"101": True, "104": "smart", "105": "totaling"}
+    client.push()
+    await hass.async_block_till_done()
+    assert hass.states.get(_entity_id(hass, "vacuum", "_vacuum")).state == "cleaning"
+    assert hass.states.get(_entity_id(hass, "sensor", "_status")).state == "totaling"
 
 
 async def test_status_refused_raises_and_clears_repair(

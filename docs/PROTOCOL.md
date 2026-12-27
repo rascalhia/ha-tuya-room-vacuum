@@ -9,8 +9,8 @@ Everything here was reverse-engineered on a **KaBuM! Smart 900** (Tuya product `
 | 101 | bool | Start (`true`) / stop (`false`) | |
 | 102 | bool | Pause | |
 | 103 | bool | Return to dock | |
-| 104 | string | Mode | `selectroom`, `backcharge` |
-| 105 | string | Status | `selectroom`, `tocharge`, `dustcenterworking`, `chargring` (sic), `fullcharge`, `fault` |
+| 104 | string | Mode | `selectroom`, `smart` (whole home), `backcharge` |
+| 105 | string | Status | `selectroom`, `totaling` (whole home), `tocharge`, `dustcenterworking`, `chargring` (sic), `fullcharge`, `fault` |
 | 106 | int | Battery % | |
 | 107 | int | Current task time, seconds (resets every task) | |
 | 108 | int | Current task area, m² (resets every task) | |
@@ -27,6 +27,7 @@ Everything here was reverse-engineered on a **KaBuM! Smart 900** (Tuya product `
 | 123 | raw | Live cleaning path (base64 JSON, see below) | |
 | 127 | raw | Command channel (base64 JSON, see below) | |
 | 128 | string | Event / voice prompt code (pulses `0` then the code) | `6` end of cleaning, `20` after emptying |
+| 130, 131 | string | Unknown, look like serial numbers: do not publish them | |
 
 A typical room-clean cycle on DP105: `selectroom` → `tocharge` → `dustcenterworking` (dock empties the dustbin) → `chargring` → `fullcharge`.
 

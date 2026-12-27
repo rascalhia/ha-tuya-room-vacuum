@@ -69,6 +69,7 @@ class Robot:
         self.points: list[list[int]] = []
         self.event_seq = 0
         self.event = None
+        self.clean_time = 0
         self.step()  # first update: idle in the dock
 
     def step(self):
@@ -83,6 +84,7 @@ class Robot:
             event_seq=self.event_seq,
             event=self.event,
             layout=self.layout,
+            clean_time=self.clean_time,
         )
 
     def command(self, rooms):
@@ -169,3 +171,50 @@ def test_old_command_is_ignored() -> None:
 def test_finish_event_while_idle_is_ignored() -> None:
     robot = Robot(_layout())
     assert robot.finish() is None
+
+
+def _recharge_after_room_1(robot: Robot) -> None:
+    robot.start(status="totaling")
+    robot.clean_time = 1800
+    robot.drive(_lawnmower(1, 19))
+    robot.status = "tocharge"
+    robot.step()
+    assert robot.dock() is None
+
+
+def test_task_continues_after_recharging() -> None:
+    robot = Robot(_layout())
+    _recharge_after_room_1(robot)
+    robot.start(status="totaling")  # same task: the time did not go back
+    robot.clean_time = 2400
+    robot.drive(_lawnmower(20, 38))
+    assert robot.finish() == [1, 2]
+
+
+def test_new_task_after_interrupted_one_starts_clean() -> None:
+    robot = Robot(_layout())
+    _recharge_after_room_1(robot)
+    robot.clean_time = 0
+    robot.start(status="totaling")
+    robot.drive(_lawnmower(20, 38))
+    assert robot.finish() == [2]
+
+
+def test_new_task_with_stale_time_starts_clean() -> None:
+    robot = Robot(_layout())
+    _recharge_after_room_1(robot)
+    robot.start(status="totaling")  # the old time is still showing...
+    robot.clean_time = 1  # ...and then restarts
+    robot.step()
+    robot.drive(_lawnmower(20, 38))
+    assert robot.finish() == [2]
+
+
+def test_room_command_after_interrupted_task() -> None:
+    robot = Robot(_layout())
+    _recharge_after_room_1(robot)
+    robot.command([2])
+    robot.start()
+    robot.clean_time = 1
+    robot.step()
+    assert robot.finish() == [2]

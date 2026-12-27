@@ -16,6 +16,7 @@ from .const import (
     DP_COMMAND,
     DP_EVENT,
     DP_PATH,
+    DP_STATUS,
     HEARTBEAT_INTERVAL,
     IGNORED_ERRORS,
     NO_DATA_TIMEOUT,
@@ -23,6 +24,7 @@ from .const import (
     RECONNECT_MIN,
     REFUSED_POLLS,
     SOCKET_TIMEOUT,
+    STATUS_OPTIONS,
     STATUS_POLL_INTERVAL,
 )
 from .protocol import PathTracker, decode_json_dp, extract_command_info
@@ -97,6 +99,7 @@ class TuyaVacuumClient:
         self.last_command_time: float | None = None  # monotonic, when segments were seen
         self.event_seq = 0  # incremented for every non-"0" DP128 event
         self.last_event: str | None = None
+        self._unknown_statuses: set[str] = set()  # already logged
 
     # ---- lifecycle -------------------------------------------------
 
@@ -272,10 +275,25 @@ class TuyaVacuumClient:
                 self.event_seq += 1
                 self.last_event = str(value)
                 changed = True
+            if key == str(DP_STATUS):
+                self._check_status(value)
             if self.dps.get(key) != value:
                 self.dps[key] = value
                 changed = True
         return changed
+
+    def _check_status(self, value: Any) -> None:
+        """Log each status value this integration doesn't know, once."""
+        status = str(value)
+        if value in (None, "") or status in STATUS_OPTIONS or status in self._unknown_statuses:
+            return
+        self._unknown_statuses.add(status)
+        _LOGGER.warning(
+            "Unknown vacuum status %r (DP %s). Please report it, with what the vacuum was "
+            "doing, at https://github.com/rascalhia/ha-tuya-room-vacuum/issues",
+            status,
+            DP_STATUS,
+        )
 
     def _fire(self) -> None:
         if self._notify is not None:
