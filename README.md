@@ -316,11 +316,14 @@ Only a cleaning that **finishes normally** counts. If it is stopped, sent back t
 
 ## Blocking the robot's internet access
 
-Control, status, position and path are local, so the integration can work with the robot blocked in your firewall. The map keeps the last layout the robot uploaded.
+The integration talks to the robot only on your network, but **the tested robot needs to reach the Tuya cloud from time to time to keep its status up to date**. Blocked for a long time, it still accepts commands, but reports its status in one of two wrong ways:
 
-**One known problem:** the tested robot worked blocked for 10 days and then stopped reporting its status, while still accepting commands. Restarting it did not help; allowing internet access did. The trigger is still unknown. When this happens, the integration raises a repair in Home Assistant.
+- **Frozen:** it keeps answering with old values, such as "docked" while it is cleaning. The integration cannot detect this yet.
+- **Refused:** it answers `data unvalid` and the entities become unknown. The integration raises a repair in Home Assistant.
 
-Finish the [setup](#setup) before blocking it, because detecting the map ID uses the vendor app.
+It worked blocked for 10 days before the first failure, and the second one was noticed about 14 hours after blocking it again. Both times, allowing internet access brought the status back; restarting the robot, tried once while it was blocked, did not. What the robot needs exactly is still being investigated.
+
+If you rely on the status, map position or "Last cleaned" sensors, do not block the robot for now. If you do block it, finish the [setup](#setup) first, because detecting the map ID uses the vendor app.
 
 ## Troubleshooting
 
@@ -330,7 +333,7 @@ Finish the [setup](#setup) before blocking it, because detecting the map ID uses
 | "Wrong local key or protocol version" | Run the wizard again: pairing the robot again in the app changes the local key. |
 | "Unknown mapId" when cleaning a room | Do [step 3](#3-detect-the-map-id). |
 | Could not download the map | Check the region, the credentials and that the **IoT Core** service of your Tuya project is active, as it can expire. |
-| The robot accepts commands, but the status is unknown | See [Blocking the robot's internet access](#blocking-the-robots-internet-access). |
+| The robot accepts commands, but the status is unknown or does not change | See [Blocking the robot's internet access](#blocking-the-robots-internet-access). |
 | A repair asks to map the areas again | The rooms changed in the app. Review the [names](#5-name-the-rooms) and the [areas](#6-link-rooms-to-areas). |
 
 Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) with the diagnostics file: device page → ⋮ → **Download diagnostics**. The local key, cloud credentials, IP address, device ID and map image are removed from it.
@@ -341,7 +344,7 @@ Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/is
 - **Suction and water level** are read-only for now.
 - **Cleaning time** can show many decimals in cards that display the raw value, such as the vacuum-card.
 - Maps in Tuya's **binary** format are not supported, only JSON.
-- The robot can **stop reporting its status** while blocked from the internet ([details](#blocking-the-robots-internet-access)).
+- The robot can **freeze or stop reporting its status** while blocked from the internet ([details](#blocking-the-robots-internet-access)).
 - **Mapping the home again** in the app changes the room numbers, so names and areas must be reviewed.
 
 ## Comparison

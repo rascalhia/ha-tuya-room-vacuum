@@ -316,11 +316,14 @@ Só conta a limpeza que **termina normalmente**. Se ela for interrompida, mandad
 
 ## Bloqueio da internet do robô
 
-Controle, status, posição e trajeto são locais, então a integração pode funcionar com o robô bloqueado no firewall. O mapa fica com o último desenho que o robô enviou.
+A integração conversa com o robô só pela sua rede, mas **o robô testado precisa alcançar a nuvem da Tuya de tempos em tempos para manter o status em dia**. Bloqueado por muito tempo, ele ainda aceita comandos, mas passa a informar o status errado de um destes jeitos:
 
-**Um problema conhecido:** o robô testado funcionou bloqueado por 10 dias e depois parou de informar o status, embora ainda aceitasse comandos. Reiniciar o robô não resolveu; liberar a internet resolveu. O gatilho ainda não é conhecido. Quando isso acontece, a integração mostra um aviso em Reparos.
+- **Congelado:** continua respondendo com valores velhos, como "na base" enquanto está limpando. A integração ainda não consegue detectar esse caso.
+- **Recusado:** responde `data unvalid` e as entidades ficam desconhecidas. A integração mostra um aviso em Reparos.
 
-Termine a [configuração](#configuração) antes de bloquear, porque a detecção do ID do mapa usa o app do fabricante.
+Ele funcionou bloqueado por 10 dias até a primeira falha, e a segunda foi notada cerca de 14 horas depois de bloquear de novo. Nas duas vezes, liberar a internet trouxe o status de volta; reiniciar o robô, testado uma vez com ele bloqueado, não resolveu. Ainda estamos investigando do que exatamente ele precisa.
+
+Se você depende do status, da posição no mapa ou da "Última limpeza", não bloqueie o robô por enquanto. Se for bloquear, termine a [configuração](#configuração) antes, porque a detecção do ID do mapa usa o app do fabricante.
 
 ## Solução de problemas
 
@@ -330,7 +333,7 @@ Termine a [configuração](#configuração) antes de bloquear, porque a detecç�
 | "Local key ou versão do protocolo incorreta" | Rode o wizard de novo: parear o robô outra vez no app muda a local key. |
 | "Unknown mapId" ao limpar um cômodo | Faça o [passo 3](#3-detectar-o-id-do-mapa). |
 | Não foi possível baixar o mapa | Confira a região, as credenciais e se o serviço **IoT Core** do projeto na Tuya está ativo, porque ele pode expirar. |
-| O robô aceita comandos, mas o status fica desconhecido | Veja [Bloqueio da internet do robô](#bloqueio-da-internet-do-robô). |
+| O robô aceita comandos, mas o status fica desconhecido ou não muda | Veja [Bloqueio da internet do robô](#bloqueio-da-internet-do-robô). |
 | Um reparo pede para mapear as áreas de novo | Os cômodos mudaram no app. Revise os [nomes](#5-dar-nome-aos-cômodos) e as [áreas](#6-ligar-os-cômodos-às-áreas). |
 
 Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose), em português ou inglês, com o arquivo de diagnóstico: página do dispositivo → ⋮ → **Baixar diagnósticos**. A local key, as credenciais da nuvem, o IP, o device ID e a imagem do mapa são retirados dele.
@@ -341,7 +344,7 @@ Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum
 - **Sucção e nível de água** são somente leitura por enquanto.
 - O **tempo de limpeza** pode aparecer com muitas casas decimais em cards que mostram o valor bruto, como o vacuum-card.
 - Mapas no formato **binário** da Tuya não são aceitos, só JSON.
-- O robô pode **parar de informar o status** com a internet bloqueada ([detalhes](#bloqueio-da-internet-do-robô)).
+- O robô pode **congelar ou parar de informar o status** com a internet bloqueada ([detalhes](#bloqueio-da-internet-do-robô)).
 - **Remapear a casa** no app muda os números dos cômodos, então é preciso revisar os nomes e as áreas.
 
 ## Comparação
