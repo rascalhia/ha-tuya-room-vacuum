@@ -71,6 +71,7 @@
         "name": "Status",
         "state": {
           "selectroom": "Cleaning rooms",
+          "totaling": "Cleaning",
           "smart": "Cleaning",
           "zone": "Cleaning zone",
           "pose": "Spot cleaning",

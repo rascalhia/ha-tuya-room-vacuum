@@ -62,6 +62,7 @@ STATUS_ERROR = {"fault", "error"}
 # Known raw status values (enum sensor options; translated in strings.json).
 STATUS_OPTIONS = [
     "selectroom",
+    "totaling",
     "smart",
     "zone",
     "pose",

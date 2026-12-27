@@ -336,13 +336,12 @@ Se você depende do status, da posição no mapa ou da "Última limpeza", não b
 | O robô aceita comandos, mas o status fica desconhecido ou não muda | Veja [Bloqueio da internet do robô](#bloqueio-da-internet-do-robô). |
 | Um reparo pede para mapear as áreas de novo | Os cômodos mudaram no app. Revise os [nomes](#5-dar-nome-aos-cômodos) e as [áreas](#6-ligar-os-cômodos-às-áreas). |
 
-Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose), em português ou inglês, com o arquivo de diagnóstico: página do dispositivo → ⋮ → **Baixar diagnósticos**. A local key, as credenciais da nuvem, o IP, o device ID e a imagem do mapa são retirados dele.
+Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose), em português ou inglês, com o arquivo de diagnóstico: página do dispositivo → ⋮ → **Baixar diagnósticos**. A local key, as credenciais da nuvem, o IP, o device ID, a imagem e o ID do mapa, os nomes dos cômodos e possíveis números de série são retirados dele. Se o arquivo foi gerado na versão 0.6.1 ou anterior, atualize e baixe de novo antes de compartilhar.
 
 ## Limitações conhecidas
 
 - **Localizar** não funciona: o robô não oferece essa função na rede local.
 - **Sucção e nível de água** são somente leitura por enquanto.
-- O **tempo de limpeza** pode aparecer com muitas casas decimais em cards que mostram o valor bruto, como o vacuum-card.
 - Mapas no formato **binário** da Tuya não são aceitos, só JSON.
 - O robô pode **congelar ou parar de informar o status** com a internet bloqueada ([detalhes](#bloqueio-da-internet-do-robô)).
 - **Remapear a casa** no app muda os números dos cômodos, então é preciso revisar os nomes e as áreas.

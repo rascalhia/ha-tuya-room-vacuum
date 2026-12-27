@@ -12,7 +12,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .client import TuyaVacuumClient
-from .const import DOMAIN, DP_STATUS
+from .const import DOMAIN, DP_CLEAN_TIME, DP_STATUS
 from .history import CleaningTracker
 from .map_manager import MapManager
 
@@ -54,6 +54,7 @@ class CleaningHistory:
             event_seq=client.event_seq,
             event=client.last_event,
             layout=map_manager.layout,
+            clean_time=client.get(DP_CLEAN_TIME),
         )
         if not rooms:
             return False

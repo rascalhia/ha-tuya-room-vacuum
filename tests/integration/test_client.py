@@ -116,3 +116,12 @@ def test_probe_reports_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeDevice.script = [REFUSED]
     with pytest.raises(DeviceError, match="status_refused"):
         probe(*ARGS)
+
+
+def test_unknown_status_is_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    client = TuyaVacuumClient(*ARGS)
+    for status in ("newstatus", "fullcharge", "newstatus", "totaling"):
+        client._handle({"dps": {"105": status}})
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert "newstatus" in warnings[0]

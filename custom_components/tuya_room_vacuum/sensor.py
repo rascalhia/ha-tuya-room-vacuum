@@ -48,6 +48,17 @@ def _dp(dp: int) -> Callable[[TuyaVacuumClient], Any]:
     return lambda c: c.get(dp)
 
 
+def _clean_minutes(c: TuyaVacuumClient) -> int | None:
+    """Whole minutes: cards and templates read the raw state."""
+    value = c.get(DP_CLEAN_TIME)
+    return int(value // 60) if isinstance(value, (int, float)) else None
+
+
+def _total_hours(c: TuyaVacuumClient) -> float | None:
+    value = c.get(DP_TOTAL_TIME)
+    return round(value / 3600, 1) if isinstance(value, (int, float)) else None
+
+
 def _status(c: TuyaVacuumClient) -> str | None:
     raw = c.get(DP_STATUS)
     return raw if raw in STATUS_OPTIONS else None
@@ -85,9 +96,9 @@ SENSORS: tuple[TuyaVacuumSensorDescription, ...] = (
         key="clean_time",
         translation_key="clean_time",
         device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.SECONDS,
-        suggested_unit_of_measurement=UnitOfTime.MINUTES,
-        value_fn=_dp(DP_CLEAN_TIME),
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+        value_fn=_clean_minutes,
     ),
     TuyaVacuumSensorDescription(
         key="clean_area",
@@ -120,10 +131,10 @@ SENSORS: tuple[TuyaVacuumSensorDescription, ...] = (
         key="total_time",
         translation_key="total_time",
         device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.SECONDS,
-        suggested_unit_of_measurement=UnitOfTime.HOURS,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=1,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=_dp(DP_TOTAL_TIME),
+        value_fn=_total_hours,
     ),
     TuyaVacuumSensorDescription(
         key="total_count",

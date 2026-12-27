@@ -336,13 +336,12 @@ If you rely on the status, map position or "Last cleaned" sensors, do not block 
 | The robot accepts commands, but the status is unknown or does not change | See [Blocking the robot's internet access](#blocking-the-robots-internet-access). |
 | A repair asks to map the areas again | The rooms changed in the app. Review the [names](#5-name-the-rooms) and the [areas](#6-link-rooms-to-areas). |
 
-Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) with the diagnostics file: device page → ⋮ → **Download diagnostics**. The local key, cloud credentials, IP address, device ID and map image are removed from it.
+Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) with the diagnostics file: device page → ⋮ → **Download diagnostics**. The local key, cloud credentials, IP address, device ID, map image and ID, room names and possible serial numbers are removed from it. If you made the file with version 0.6.1 or older, update and download it again before sharing.
 
 ## Known limitations
 
 - **Locate** is not supported: the robot does not offer it on the local network.
 - **Suction and water level** are read-only for now.
-- **Cleaning time** can show many decimals in cards that display the raw value, such as the vacuum-card.
 - Maps in Tuya's **binary** format are not supported, only JSON.
 - The robot can **freeze or stop reporting its status** while blocked from the internet ([details](#blocking-the-robots-internet-access)).
 - **Mapping the home again** in the app changes the room numbers, so names and areas must be reviewed.

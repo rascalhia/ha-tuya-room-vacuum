@@ -71,6 +71,7 @@
         "name": "Status",
         "state": {
           "selectroom": "Limpando cômodo",
+          "totaling": "Limpando a casa",
           "smart": "Limpando a casa",
           "zone": "Limpando zona",
           "pose": "Limpando ponto",
