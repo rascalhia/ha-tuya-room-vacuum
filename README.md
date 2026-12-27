@@ -1,83 +1,204 @@
 # Tuya Room Vacuum (local)
 
 [![Validate](https://github.com/rascalhia/ha-tuya-room-vacuum/actions/workflows/validate.yml/badge.svg)](https://github.com/rascalhia/ha-tuya-room-vacuum/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/rascalhia/ha-tuya-room-vacuum)](https://github.com/rascalhia/ha-tuya-room-vacuum/releases)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Local control of Tuya-based robot vacuums in Home Assistant, **including room (segment) cleaning** through the native `vacuum.clean_area` action.
+🇧🇷 [Leia em português](README.pt-BR.md)
 
-Most Tuya integrations expose only start/stop/dock for these robots. Room cleaning travels through a JSON command channel (DP127) that this integration speaks directly over the LAN.
+Clean **room by room** with your Tuya-based robot vacuum from Home Assistant, over your local network.
 
-> 🇧🇷 Versão em português [mais abaixo](#português).
+Most Tuya integrations only offer start, stop and dock for these robots, and choosing rooms means opening the vendor app. This integration sends the room command straight to the robot, and works with Home Assistant areas through `vacuum.clean_area`.
+
+<p>
+<img src="docs/images/after_local.png" width="260" alt="Vacuum card with map, consumables and room shortcuts">
+<img src="docs/images/clean_area.png" width="240" alt="Choosing the areas to clean in Home Assistant">
+</p>
+
+<sub>Screenshots use the Portuguese interface and a synthetic map, not a real home.</sub>
+
+**Contents:** [Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [Setup](#setup) · [Usage](#usage) · [Entities](#entities) · [Blocking the internet](#blocking-the-robots-internet-access) · [Troubleshooting](#troubleshooting) · [Known limitations](#known-limitations) · [Comparison](#comparison) · [Contributing](#contributing)
 
 ## Features
 
-- Local push over the Tuya LAN protocol (via [tinytuya](https://github.com/jasonacox/tinytuya)); the cloud is optional and only used to download the map
-- **Clean by area**: map robot rooms to Home Assistant areas and call `vacuum.clean_area`
-- One **"Clean &lt;room&gt;" button** per room, handy for dashboards
-- Detailed status: cleaning rooms, returning, emptying dustbin, charging, fully charged, error
-- Battery, current task time/area, lifetime totals (area, time, count)
-- Consumables (side brush, main brush, filter) in %, matching the vendor app
-- **Map camera**: the vendor map (rooms coloured, names, dock, no-go zones) with the live path and position drawn from the local path DP; works with the [vacuum-card](https://github.com/denysdovhan/vacuum-card) `map` option
-- Automatic map ID tracking; a repair issue is raised if the robot's rooms change and the map is downloaded again
-- **Last cleaned** timestamp sensor per room, for automations such as "clean the rooms that waited longest"
-- Diagnostics download (secrets and the map image removed) to report problems
-- Extra commands for experimenting: `set_dp` and `clean_rooms`
+- **Room cleaning** by Home Assistant area, or with one button per room
+- **Live map** (optional) with coloured rooms, no-go zones, dock, path and robot position
+- **Last cleaned** date per room, for automations
+- **Detailed status**: cleaning rooms, returning, emptying dustbin, charging, error…
+- Battery, current task and lifetime totals, and remaining life of brushes and filter
+- **Local control**: the Tuya cloud is optional and only used to download the map
 
-## Screenshots
+## Compatibility
 
-Screenshots from the Home Assistant mobile app (Portuguese UI). The map shown is a synthetic example rendered by the integration's own renderer ([scripts/make_example_map.py](scripts/make_example_map.py)), not a real home.
+| Device | Status |
+|---|---|
+| KaBuM! Smart 900 (Tuya product `7vx4ulan46paequq`) | ✅ Tested |
+| Other Tuya vacuums with data points starting at 101 and JSON commands on DP127 | ⚠️ May work, please report |
 
-| vacuum-card with the map camera | Map segments to areas | Clean areas |
-|---|---|---|
-| <img src="docs/images/vacuum_card.png" width="260"> | <img src="docs/images/segment_mapping.png" width="260"> | <img src="docs/images/clean_area.png" width="260"> |
+You need:
 
-| Device page | Options (rooms and map) | Vacuum details |
-|---|---|---|
-| <img src="docs/images/device_page.png" width="200"> | <img src="docs/images/options.png" width="260"> | <img src="docs/images/more_info.png" width="260"> |
+- Home Assistant **2026.3** or newer
+- the robot on the same network as Home Assistant, preferably with a fixed IP address
+- the robot's **device ID** and **local key** ([how to get them](#1-get-the-local-key))
+
+Not sure about your model? See [Contributing](#contributing).
+
+## Installation
+
+**HACS (recommended)**
+
+[![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tuya-room-vacuum&category=integration)
+
+1. Use the button above, or in HACS open ⋮ → **Custom repositories** and add `https://github.com/rascalhia/ha-tuya-room-vacuum` as **Integration**.
+2. Download **Tuya Room Vacuum (local)**.
+3. Restart Home Assistant.
+
+**Manual:** copy `custom_components/tuya_room_vacuum` into `/config/custom_components/` and restart.
+
+## Setup
+
+### 1. Get the local key
+
+The local key is the password for talking to the robot on your network. You need a free project on the [Tuya IoT Platform](https://iot.tuya.com/), linked to the app account where the robot is registered; the [tinytuya guide](https://github.com/jasonacox/tinytuya#setup-wizard---getting-local-keys) shows how to create it. Then, on any computer in the same network:
+
+```bash
+pip install tinytuya
+python -m tinytuya wizard   # asks for the project's Access ID and Secret
+python -m tinytuya scan     # shows each device's IP and protocol version
+```
+
+The device ID and local key are saved in `devices.json`. Treat that file as a password.
+
+### 2. Add the integration
+
+[![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tuya_room_vacuum)
+
+Or go to **Settings → Devices & services → Add integration → Tuya Room Vacuum (local)**. If another integration connects to this robot locally, disable it there first.
+
+| Field | What to enter |
+|---|---|
+| IP address, Device ID, Local key, Protocol version | From step 1 |
+| Map ID | Leave empty; step 3 fills it in |
+| Model | Optional, shown on the device page |
+| Room names | Can wait until step 5 |
+
+At this point start, pause, stop and return to dock already work.
+
+### 3. Detect the map ID
+
+Room cleaning needs the ID of the robot's map. With the integration running and the robot online, **start a room clean from the vendor app once**. The integration sees the command and stores the ID.
+
+Until then, the room buttons fail with "Unknown mapId".
+
+### 4. Turn on the map (optional)
+
+The robot stores its map in the Tuya cloud, so downloading it needs the same Access ID and Secret as step 1. Open the integration's **options** and fill in the Tuya cloud **Access ID**, **Access Secret** and **region** of your project.
+
+The map is downloaded once and kept in Home Assistant. It is downloaded again only when the robot reports a new map or when you press **Refresh map**. The path and position are read locally from the robot.
+
+### 5. Name the rooms
+
+The robot identifies rooms by number and does not share the names you gave them in the app. In the integration's **options**, enter one room per line:
+
+```text
+1=Bathroom
+2=Living room
+3=Kitchen
+```
+
+To find out which number is which:
+
+- **With the map:** open the map camera. Rooms without a name appear as "Room 1", "Room 2"…
+- **Without the map:** enter temporary names (`1=Room 1`), press each button and see where the robot goes.
+
+### 6. Link rooms to areas
+
+To clean by Home Assistant area, open the vacuum entity → ⚙️ → **Map vacuum segments to areas** and choose the area of each room.
 
 <details>
-<summary>Example map rendered by the map camera</summary>
+<summary>Screenshots of the setup</summary>
 
-<img src="docs/images/example_map.png" width="400">
+| Options | Rooms to areas | Device page |
+|---|---|---|
+| <img src="docs/images/options.png" width="240" alt="Integration options"> | <img src="docs/images/segment_mapping.png" width="240" alt="Mapping rooms to areas"> | <img src="docs/images/device_page.png" width="170" alt="Device page"> |
 
 </details>
 
-## Before and after
+## Usage
 
-The same robot (KaBuM! Smart 900) and the same [vacuum-card](https://github.com/denysdovhan/vacuum-card), first with a Tuya **cloud** integration (Xtend Tuya), then with this integration. The map on the right is the synthetic example, not a real home.
+The examples use a vacuum named "Robot vacuum". Your entity IDs depend on its name, area and language.
 
-| Before: Tuya cloud integration | After: Tuya Room Vacuum (local) |
-|---|---|
-| <img src="docs/images/before_cloud.png" width="320"> | <img src="docs/images/after_local.png" width="320"> |
-
-| | Before (as configured above) | After |
-|---|---|---|
-| Connection | Tuya cloud | Local (LAN); cloud optional, only to download the map |
-| Works with the robot blocked from the internet | ❌ | ✅ |
-| Status | Generic (docked, cleaning…) | Detailed (cleaning rooms, returning, emptying dustbin, charging, fully charged, error) |
-| Map | — | Rooms, names, dock, no-go zones, live path and position |
-| Room cleaning | ❌ (vendor app only) | One shortcut per room + `vacuum.clean_area` with Home Assistant areas |
-| Consumables | — | Filter, side brush, main brush (% like the app) |
-| Cleaning stats | — | Current task area/time, lifetime totals, last cleaned per room |
-
-"—" means not available in the "before" setup shown here; other cloud integrations may expose some of it.
-
-<details>
-<summary>Card configuration (before)</summary>
+### Clean areas
 
 ```yaml
-type: custom:vacuum-card
-entity: vacuum.robot_vacuum_cloud
-show_toolbar: true
-show_name: false
+action: vacuum.clean_area
+target:
+  entity_id: vacuum.robot_vacuum
+data:
+  cleaning_area_id:
+    - kitchen
+    - living_room
+```
+
+### Automation examples
+
+<details>
+<summary>Clean the kitchen when everyone leaves, if it was not cleaned in the last 2 days</summary>
+
+```yaml
+alias: Clean the kitchen when everyone leaves
+triggers:
+  - trigger: state
+    entity_id: zone.home
+    to: "0"
+conditions:
+  - condition: state
+    entity_id: vacuum.robot_vacuum
+    state: docked
+  - condition: template
+    value_template: >
+      {{ states('sensor.robot_vacuum_last_cleaned_kitchen') | as_timestamp(0)
+         < (now() - timedelta(days=2)) | as_timestamp }}
+actions:
+  - action: vacuum.clean_area
+    target:
+      entity_id: vacuum.robot_vacuum
+    data:
+      cleaning_area_id:
+        - kitchen
+mode: single
+```
+
+A room that was never cleaned also counts as due.
+
+</details>
+
+<details>
+<summary>Notify when the robot stops with an error</summary>
+
+```yaml
+alias: Robot vacuum error
+triggers:
+  - trigger: state
+    entity_id: vacuum.robot_vacuum
+    to: error
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Robot vacuum
+      message: The robot stopped with an error and needs help.
+mode: single
 ```
 
 </details>
 
-<details>
-<summary>Card configuration (after)</summary>
+### Dashboard card
 
-Entity IDs depend on your vacuum's name and area; these use a vacuum named "Robot vacuum".
+The integration works with the [vacuum-card](https://github.com/denysdovhan/vacuum-card), including the live map.
+
+<details>
+<summary>Full card configuration</summary>
 
 ```yaml
 type: custom:vacuum-card
@@ -134,109 +255,18 @@ shortcuts:
     icon: mdi:shower
 ```
 
-The vacuum-card also shows a **locate** button, which this integration does not support (no local DP found). Pressing it shows an error.
+The card's **locate** button shows an error, because this integration does not support locate.
 
 </details>
 
-## Compatibility
-
-| Device | Status |
-|---|---|
-| KaBuM! Smart 900 (Tuya product `7vx4ulan46paequq`) | ✅ Tested |
-| Other Tuya vacuums whose DPs start at 101 and use the JSON command channel on DP127 | ⚠️ Likely, please report |
-
-The robot must be reachable on your LAN and you need its **local key**. Home Assistant **2026.3** or newer is required.
-
-### Scope and support
-
-This integration is maintained in spare time and **only the KaBuM! Smart 900 is tested**. Other models are supported as far as users can test them and share data:
-
-- If your vacuum is not listed, open a **New device** issue with the model, the Tuya product ID, the protocol version and the **diagnostics** file. A DP capture (see [docs/PROTOCOL.md](docs/PROTOCOL.md)) helps a lot.
-- Bug reports need the diagnostics file (device page → ⋮ → **Download diagnostics**). Issues without it may be closed.
-- Pull requests are welcome, especially support for other models.
-
-## Installation
-
-### HACS (custom repository)
-
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/rascalhia/ha-tuya-room-vacuum` as **Integration**.
-2. Install **Tuya Room Vacuum (local)** and restart Home Assistant.
-
-### Manual
-
-Copy `custom_components/tuya_room_vacuum` into your `/config/custom_components/` folder and restart.
-
-## Getting the local key
-
-Use the [tinytuya wizard](https://github.com/jasonacox/tinytuya#setup-wizard---getting-local-keys) with the credentials (Access ID / Secret) of a Tuya IoT Cloud project linked to your app account:
-
-```bash
-pip install tinytuya
-python -m tinytuya wizard
-```
-
-`devices.json` will contain the device ID and local key. `python -m tinytuya scan` shows the IP and protocol version (e.g. 3.3).
-
-## Configuration
-
-**Settings → Devices & services → Add integration → Tuya Room Vacuum (local)**
-
-| Field | Notes |
-|---|---|
-| IP address, Device ID, Local key, Protocol version | From the steps above |
-| Map ID | Optional. Detected automatically the next time a room clean is started from the vendor app |
-| Room names | One per line, `id=name` (e.g. `1=Bathroom`). Creates the room buttons |
-
-If another integration keeps a local connection to the same robot, disable it there first.
-
-### Map (optional)
-
-The map is drawn by the robot and uploaded to the Tuya cloud. To show it, open the integration **options** and fill in the **Tuya cloud Access ID / Secret / region** (the same credentials used by the tinytuya wizard). The integration then:
-
-- downloads the layout once, caches it on disk and only downloads it again when the robot reports a new map ID (or when you press **Refresh map**);
-- creates `camera.<name>_map` with the rooms, names, dock and no-go zones;
-- draws the live path and position from the **local** DP123, so the map stays live even with the robot blocked from the internet.
-
-Example with the vacuum-card:
-
-```yaml
-type: custom:vacuum-card
-entity: vacuum.robot_vacuum
-map: camera.robot_vacuum_map
-map_refresh: 3
-```
-
-Robots that upload the layout in the binary format are not supported yet (the options show an error); please open an issue with the file.
-
-### Finding room IDs
-
-Rooms are numbered `1..N` (N is reported by the robot). The quickest way to learn which is which: add names such as `1=Room 1`, press each button and watch where the robot goes. Then rename them in the integration options.
-
-### Last cleaned sensors
-
-Each room gets a `Last cleaned: <room>` timestamp sensor, stored across restarts. A room is updated only when a cleaning task **finishes normally** (the robot sends its "cleaning finished" event); tasks that are stopped, sent home or end in an error do not count.
-
-- Room cleaning (buttons, `vacuum.clean_area`, `clean_rooms`, or rooms chosen in the vendor app): the rooms in the command.
-- Whole-home cleaning: with the map configured, the rooms whose floor the path actually covered (driving through a room to reach another does not count). Without the map, whole-home cleaning does not update the sensors.
-
-### Clean by area
-
-Open the vacuum entity → ⚙️ → **Map vacuum segments to areas**, then:
-
-```yaml
-action: vacuum.clean_area
-target:
-  entity_id: vacuum.robot_vacuum
-data:
-  cleaning_area_id:
-    - kitchen
-    - living_room
-```
-
 ### Extra commands
 
+<details>
+<summary>Clean by room number, or write a data point directly</summary>
+
+`clean_rooms` cleans rooms by the robot's number, without areas:
+
 ```yaml
-# Clean robot rooms by ID, bypassing areas
 action: vacuum.send_command
 target:
   entity_id: vacuum.robot_vacuum
@@ -246,8 +276,9 @@ data:
     rooms: [2, 6]
 ```
 
+`set_dp` writes any data point. It is meant for experiments: there is no validation, so only use values you know.
+
 ```yaml
-# Set any DP (for experimenting / reverse engineering)
 action: vacuum.send_command
 target:
   entity_id: vacuum.robot_vacuum
@@ -258,62 +289,115 @@ data:
     value: max
 ```
 
-## Protocol
+</details>
 
-The data points, the DP127 command format and the cloud map format are documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+## Entities
 
-## How this differs from other Tuya vacuum projects
+| Entity | What it shows or does |
+|---|---|
+| Vacuum | Start, pause, stop, return to dock and clean by area |
+| Clean *room* (button) | Cleans only that room |
+| Refresh map (button) | Downloads the map again; needs the cloud credentials |
+| Map (camera) | Rooms, no-go zones, dock, path and position; needs the downloaded map |
+| Status, Battery | Detailed state and charge |
+| Cleaned area, Cleaning time | Current task; both restart at zero on every task |
+| Total cleaned area, Total cleaning time, Total cleanings | Lifetime totals |
+| Last cleaned: *room* | When the room was last cleaned |
+| Side brush, Main brush, Filter | Remaining life in %, based on 200, 300 and 150 hours |
+| Suction, Water level | Current setting, read-only |
+| Error code, Last event | Raw codes from the robot, for diagnostics |
 
-| | Tuya Room Vacuum (this) | [Tuya Vacuum Maps](https://github.com/jaidenlabelle/tuya-vacuum-maps) | Official Tuya / LocalTuya |
-|---|---|---|---|
-| Control | Local (LAN) | None (map only) | Cloud / local |
-| Room cleaning | ✅ `vacuum.clean_area`, buttons | ❌ | ❌ on the tested robot |
-| Map | Cloud layout downloaded on demand + live position from the local path DP | Cloud, polled | ❌ |
-| JSON map format (`lay.bin` starting with `{`) | ✅ | ❌ Binary layout versions only (fails with `Map layout version 123 is not supported`) | n/a |
-| Works with the robot blocked from the internet | ✅ (map: last uploaded layout) | Map stops updating | Cloud: ❌ |
+### How "Last cleaned" is updated
 
-Tuya Vacuum Maps (through the `tuya-vacuum` library) decodes the **binary** layout format used by many Tuya robots. Some robots, like the KaBuM! Smart 900, upload the layout as **JSON** instead (`123` is the byte value of `{`), which that parser rejects. This integration reads the JSON layout, where every pixel already carries the room ID, so rooms can be coloured and matched to the same IDs used for room cleaning.
+Only a cleaning that **finishes normally** counts. If it is stopped, sent back to the dock or ends in an error, nothing changes.
+
+- **Room cleaning**, from Home Assistant or the vendor app: updates the rooms that were requested.
+- **Whole-home cleaning:** updates the rooms the robot covered by at least half, so just passing through does not count. This needs the map; without it, whole-home cleaning does not update these sensors.
+
+## Blocking the robot's internet access
+
+Control, status, position and path are local, so the integration can work with the robot blocked in your firewall. The map keeps the last layout the robot uploaded.
+
+**One known problem:** the tested robot worked blocked for 10 days and then stopped reporting its status, while still accepting commands. Restarting it did not help; allowing internet access did. The trigger is still unknown. When this happens, the integration raises a repair in Home Assistant.
+
+Finish the [setup](#setup) before blocking it, because detecting the map ID uses the vendor app.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "Could not connect to the vacuum" | Check the IP address and that no firewall rule separates Home Assistant from the robot. Try the protocol version shown by `python -m tinytuya scan`. |
+| "Wrong local key or protocol version" | Run the wizard again: pairing the robot again in the app changes the local key. |
+| "Unknown mapId" when cleaning a room | Do [step 3](#3-detect-the-map-id). |
+| Could not download the map | Check the region, the credentials and that the **IoT Core** service of your Tuya project is active, as it can expire. |
+| The robot accepts commands, but the status is unknown | See [Blocking the robot's internet access](#blocking-the-robots-internet-access). |
+| A repair asks to map the areas again | The rooms changed in the app. Review the [names](#5-name-the-rooms) and the [areas](#6-link-rooms-to-areas). |
+
+Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) with the diagnostics file: device page → ⋮ → **Download diagnostics**. The local key, cloud credentials, IP address, device ID and map image are removed from it.
 
 ## Known limitations
 
-- Locate is not supported (no local DP found).
-- Suction and water level are read-only for now.
-- Room names are not exposed locally nor in the map files; they are configured in the integration instead.
-- The tested robot can stop reporting its status while blocked from the internet: it still accepts commands, but answers status queries with `data unvalid`. It worked blocked for days before this happened, and allowing internet access brought it back; what triggers it is not known yet. The integration raises a repair while this lasts.
-- Re-mapping the home in the vendor app changes the map ID and room IDs; the integration raises a repair to remap areas.
+- **Locate** is not supported: the robot does not offer it on the local network.
+- **Suction and water level** are read-only for now.
+- **Cleaning time** can show many decimals in cards that display the raw value, such as the vacuum-card.
+- Maps in Tuya's **binary** format are not supported, only JSON.
+- The robot can **stop reporting its status** while blocked from the internet ([details](#blocking-the-robots-internet-access)).
+- **Mapping the home again** in the app changes the room numbers, so names and areas must be reviewed.
 
-## Disclaimer
+## Comparison
 
-Map labels use a subset of DejaVu Sans Bold (see `custom_components/tuya_room_vacuum/fonts/LICENSE-DejaVu.txt`).
+### Before and after
+
+The same robot and the same card, with a Tuya cloud integration (Xtend Tuya) and with this one.
+
+| Before: Tuya cloud integration | After: Tuya Room Vacuum (local) |
+|---|---|
+| <img src="docs/images/before_cloud.png" width="320" alt="Card with the cloud integration"> | <img src="docs/images/after_local.png" width="320" alt="Card with this integration"> |
+
+| | Before (as configured above) | After |
+|---|---|---|
+| Connection | Tuya cloud | Local; cloud only to download the map |
+| Room cleaning | ❌ Vendor app only | ✅ By area or with one button per room |
+| Status | Generic (docked, cleaning…) | Detailed (returning, emptying dustbin, charging…) |
+| Map | — | Rooms, dock, no-go zones, live path and position |
+| Consumables | — | Filter, side brush and main brush |
+| Cleaning stats | — | Current task, lifetime totals, last cleaned per room |
+
+"—" means not available in the "before" setup shown here; other cloud integrations may offer some of it.
+
+<details>
+<summary>Card configuration used in "before"</summary>
+
+```yaml
+type: custom:vacuum-card
+entity: vacuum.robot_vacuum_cloud
+show_toolbar: true
+show_name: false
+```
+
+</details>
+
+### Other Tuya projects
+
+| | This integration | [Tuya Vacuum Maps](https://github.com/jaidenlabelle/tuya-vacuum-maps) | Official Tuya / LocalTuya |
+|---|---|---|---|
+| Control | Local | None (map only) | Cloud / local |
+| Room cleaning | ✅ | ❌ | ❌ on the tested robot |
+| Map | Downloaded once, live position read locally | Read from the cloud | ❌ |
+| Map format | JSON | Binary | n/a |
+
+If Tuya Vacuum Maps fails with `Map layout version 123 is not supported`, your robot uses the JSON format, which this integration reads. The details are in the [protocol notes](docs/PROTOCOL.md).
+
+## Contributing
+
+This project is maintained in spare time, and **only the KaBuM! Smart 900 is tested**. Support for other models depends on people who own them:
+
+- **Another model:** open a [New device](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) issue with the model, Tuya product ID, protocol version and diagnostics file. Reports that it works are welcome too.
+- **Bugs:** include the diagnostics file. Issues without it may be closed.
+- **Code:** pull requests are welcome. The data points, the room command and the map format are documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+## License and credits
+
+Released under the [MIT license](LICENSE). Local communication uses [tinytuya](https://github.com/jasonacox/tinytuya). Map labels use a subset of DejaVu Sans Bold ([font license](custom_components/tuya_room_vacuum/fonts/LICENSE-DejaVu.txt)).
 
 This project is not affiliated with, endorsed by or connected to Tuya or KaBuM!. All product names and trademarks belong to their owners. Use at your own risk.
-
----
-
-## Português
-
-Controle local (sem nuvem) de robôs aspiradores Tuya no Home Assistant, **com limpeza por cômodo** pela ação nativa `vacuum.clean_area`.
-
-**Instalação:** HACS → ⋮ → Repositórios personalizados → `https://github.com/rascalhia/ha-tuya-room-vacuum` (Integração). Ou copie `custom_components/tuya_room_vacuum` para `/config/custom_components/` e reinicie.
-
-**Local key:** rode `python -m tinytuya wizard` com as credenciais (Access ID / Secret) de um projeto na Tuya IoT Cloud vinculado à sua conta do app. O `python -m tinytuya scan` mostra o IP e a versão do protocolo.
-
-**Configuração:** Configurações → Dispositivos e serviços → Adicionar integração → Tuya Room Vacuum (local). Informe IP, Device ID, local key e versão do protocolo. O mapId é detectado sozinho na próxima limpeza por cômodo feita pelo app. Os nomes dos cômodos vão no formato `id=nome`, um por linha.
-
-**Protocolo e formato do mapa:** veja [docs/PROTOCOL.md](docs/PROTOCOL.md). Diferente do Tuya Vacuum Maps, que só lê o mapa no formato binário e não controla o robô, esta integração controla o robô localmente, faz limpeza por cômodo e lê o mapa em JSON (o erro `Map layout version 123` daquela integração indica esse formato).
-
-**Mapa (opcional):** nas opções da integração, preencha o Access ID, o Access Secret e a região da nuvem Tuya (as mesmas credenciais do wizard do tinytuya). O mapa é baixado uma vez e guardado; a posição e o trajeto ao vivo vêm do DP123 local, então funciona com o robô bloqueado na internet. A entidade `camera.<nome>_map` serve no `map:` do vacuum-card.
-
-**Robô bloqueado na internet:** o robô testado funcionou bloqueado por dias, mas depois parou de informar o status (respondia `data unvalid`), embora ainda aceitasse comandos. Liberar a internet resolveu; o gatilho ainda não é conhecido. A integração mostra um aviso em Reparos enquanto isso durar.
-
-**Antes e depois:** a seção [Before and after](#before-and-after) compara o mesmo robô e o mesmo vacuum-card com uma integração Tuya na nuvem (Xtend Tuya) e com esta integração, com a configuração dos dois cards.
-
-**Prints:** veja a seção [Screenshots](#screenshots), feita no app em português. O mapa nos prints é um exemplo sintético, não uma casa real.
-
-**Última limpeza:** cada cômodo ganha um sensor de data/hora da última limpeza, guardado entre reinícios. Só conta tarefa que termina normalmente; na limpeza da casa toda, com o mapa configurado, valem os cômodos que o trajeto realmente cobriu.
-
-**Suporte:** só o KaBuM! Smart 900 é testado. Para outros modelos ou erros, abra uma issue com o arquivo de diagnóstico (página do dispositivo → ⋮ → Baixar diagnósticos).
-
-**Limpeza por área:** na entidade do aspirador → ⚙️ → **Mapear segmentos do aspirador para áreas**, depois use `vacuum.clean_area` com as suas áreas.
-
-Testado no **KaBuM! Smart 900**. Outros robôs Tuya com DPs a partir de 101 e canal de comandos JSON no DP127 provavelmente funcionam; abra uma issue contando o resultado.
