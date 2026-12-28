@@ -41,6 +41,16 @@ async def async_setup_entry(
     async_add_entities([TuyaRoomVacuum(entry)])
 
 
+# More detail than Home Assistant's vacuum states offer, for cards that read a `status`
+# attribute (vacuum-card). The words are the ones that card translates.
+CLEANING_DETAIL = {
+    "selectroom": "segment_cleaning",
+    "zone": "zoned_cleaning",
+    "pose": "spot",
+}
+CHARGING = {"chargring", "charging"}
+
+
 def segment_id(map_id: int, room: int) -> str:
     return f"{map_id}_{room}"
 
@@ -91,10 +101,22 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
         return VacuumActivity.IDLE
 
     @property
+    def _card_status(self) -> str | None:
+        activity = self.activity
+        if activity is None:
+            return None
+        raw = self.client.get(DP_STATUS)
+        if raw in CHARGING:
+            return "charging"
+        if activity is VacuumActivity.CLEANING:
+            return CLEANING_DETAIL.get(raw, activity.value)
+        return activity.value
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        status = self.client.get(DP_STATUS)
         return {
-            "raw_status": status,
+            "status": self._card_status,
+            "raw_status": self.client.get(DP_STATUS),
             "map_id": self.map_id,
             "position": self.client.path.position,
             "last_segments": self.client.last_segments,

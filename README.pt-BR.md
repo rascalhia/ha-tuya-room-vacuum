@@ -244,7 +244,7 @@ mode: single
 
 ### Card no dashboard
 
-A integração funciona com o [vacuum-card](https://github.com/denysdovhan/vacuum-card), inclusive com o mapa ao vivo.
+A integração funciona com o [vacuum-card](https://github.com/denysdovhan/vacuum-card), inclusive com o mapa ao vivo e o status de carregando e de limpeza por cômodo.
 
 <details>
 <summary>Configuração completa do card</summary>
@@ -386,6 +386,7 @@ Se você depende do status, da posição no mapa ou da "Última limpeza", não b
 | O robô aceita comandos, mas o status fica desconhecido ou não muda | Veja [Bloqueio da internet do robô](#bloqueio-da-internet-do-robô). |
 | O mapa tem vazios ou contornos tortos | É normal: veja [Como ler o mapa](#como-ler-o-mapa) e [Como melhorar o mapa](#como-melhorar-o-mapa). |
 | O mapa não mostra uma mudança feita no app | Aperte **Atualizar mapa**, com o robô conectado à internet. |
+| O vacuum-card mostra "A limpar", em português de Portugal | No seu perfil de usuário do Home Assistant, escolha o idioma **Português (Brasil)** de novo e recarregue a página. Se nenhum idioma foi escolhido, o card deduz pelo navegador. |
 | Um reparo pede para mapear as áreas de novo | Os cômodos mudaram no app. Revise os [nomes](#5-dar-nome-aos-cômodos) e as [áreas](#6-ligar-os-cômodos-às-áreas). |
 
 Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose), em português ou inglês, com o arquivo de diagnóstico: página do dispositivo → ⋮ → **Baixar diagnósticos**. A local key, as credenciais da nuvem, o IP, o device ID, a imagem e o ID do mapa, os nomes dos cômodos e possíveis números de série são retirados dele. Se o arquivo foi gerado na versão 0.6.1 ou anterior, atualize e baixe de novo antes de compartilhar.
