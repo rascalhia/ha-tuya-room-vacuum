@@ -16,7 +16,7 @@ Most Tuya integrations only offer start, stop and dock for these robots, and cho
 <img src="docs/images/clean_area.png" width="240" alt="Choosing the areas to clean in Home Assistant">
 </p>
 
-<sub>Screenshots use the Portuguese interface and a synthetic map, not a real home.</sub>
+<sub>Screenshots use the Portuguese interface and a drawn example map, with straight walls and full rooms. Your robot's map will have uneven outlines and gaps where furniture stands: [see why](#reading-the-map).</sub>
 
 **Contents:** [Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [Setup](#setup) · [Usage](#usage) · [Entities](#entities) · [Blocking the internet](#blocking-the-robots-internet-access) · [Troubleshooting](#troubleshooting) · [Known limitations](#known-limitations) · [Comparison](#comparison) · [Contributing](#contributing)
 
@@ -79,7 +79,7 @@ Or go to **Settings → Devices & services → Add integration → Tuya Room Vac
 | Field | What to enter |
 |---|---|
 | IP address, Device ID, Local key, Protocol version | From step 1 |
-| Map ID | Leave empty; step 3 fills it in |
+| Map ID | Leave empty; step 3 or 4 fills it in |
 | Model | Optional, shown on the device page |
 | Room names | Can wait until step 5 |
 
@@ -89,13 +89,62 @@ At this point start, pause, stop and return to dock already work.
 
 Room cleaning needs the ID of the robot's map. With the integration running and the robot online, **start a room clean from the vendor app once**. The integration sees the command and stores the ID.
 
-Until then, the room buttons fail with "Unknown mapId".
+If you are going to turn on the map in step 4, you can skip this one: the ID comes with the map (version 0.6.3 or newer).
+
+Without the ID, the room buttons fail with "Unknown mapId".
 
 ### 4. Turn on the map (optional)
 
-The robot stores its map in the Tuya cloud, so downloading it needs the same Access ID and Secret as step 1. Open the integration's **options** and fill in the Tuya cloud **Access ID**, **Access Secret** and **region** of your project.
+This step shows the map in Home Assistant and fills in the map ID if it is empty. Without it, the **Map** camera stays unavailable. The robot stores its map in the Tuya cloud, and the integration downloads it from there with the same project as step 1.
 
-The map is downloaded once and kept in Home Assistant. It is downloaded again only when the robot reports a new map or when you press **Refresh map**. The path and position are read locally from the robot.
+1. In the vendor app, check that the map of your home is complete and divided into rooms.
+2. On the [Tuya IoT Platform](https://iot.tuya.com/), open your project and copy the **Access ID** and **Access Secret**. Also check the project's **data center** and that the **IoT Core** service is active.
+3. In Home Assistant, go to **Settings → Devices & services → Tuya Room Vacuum (local)** and open the **options** (⚙️).
+4. Fill in the **Access ID**, the **Access Secret** and the **region**, which is the project's data center:
+
+   | Region | Data center |
+   |---|---|
+   | `us` | Western America |
+   | `us-e` | Eastern America |
+   | `eu` | Central Europe |
+   | `eu-w` | Western Europe |
+   | `in` | India |
+   | `sg` | Singapore |
+   | `cn` | China |
+
+5. Press **Submit**. The integration tests the download right away: if something is wrong, the form shows the error and does not save.
+6. Open the **Map** camera on the device page. The rooms should appear in colour, with a name or number.
+7. To see the map on a dashboard, use the camera in the `map` field of the [card](#dashboard-card).
+
+The map is kept in Home Assistant. It is downloaded again only when the robot reports a new map or when you press **Refresh map**. The path and position are read locally from the robot.
+
+#### Reading the map
+
+The map is not a floor plan: it is what the robot managed to record of the floor. The integration shows that data as it comes, without straightening walls or filling gaps. It is normal for it to look like this:
+
+<img src="docs/images/realistic_map.png" width="300" alt="Example map with uneven outlines and gaps where furniture stands">
+
+<sub>Example generated for this documentation (labels in Portuguese), not a real home.</sub>
+
+| On the map | What it is |
+|---|---|
+| Coloured areas | Recorded floor, one colour per room |
+| Empty (shows the card background: white in the light theme) | Places the robot did not record, such as under low furniture or outside the home |
+| Dark grey | Wall or obstacle, such as chair legs |
+| Light grey | Floor that does not belong to any room |
+| Red outline | No-go zone created in the app |
+| White line | Cleaning path |
+| Green / blue circle | Dock / robot |
+
+Gaps do not affect room cleaning, which uses the room number and not the drawing.
+
+#### Improving the map
+
+1. **Clear the floor.** Open the doors, move chairs and loose objects away and run a whole-home cleaning. Places the robot cannot reach, such as under a low sofa, stay empty.
+2. **Adjust the rooms in the vendor app**, if it lets you merge, split or add no-go zones. The integration does not edit the map.
+3. **Press Refresh map** in Home Assistant, with the robot online. Changes that keep the same map ID are not downloaded automatically.
+
+Mapping the home from scratch is the last resort: it changes the map ID and the room numbers. If you do it, repeat [step 3](#3-detect-the-map-id) and review steps 5 and 6.
 
 ### 5. Name the rooms
 
@@ -331,9 +380,12 @@ If you rely on the status, map position or "Last cleaned" sensors, do not block 
 |---|---|
 | "Could not connect to the vacuum" | Check the IP address and that no firewall rule separates Home Assistant from the robot. Try the protocol version shown by `python -m tinytuya scan`. |
 | "Wrong local key or protocol version" | Run the wizard again: pairing the robot again in the app changes the local key. |
-| "Unknown mapId" when cleaning a room | Do [step 3](#3-detect-the-map-id). |
+| "Unknown mapId" when cleaning a room | Do [step 3](#3-detect-the-map-id) or [step 4](#4-turn-on-the-map-optional). |
+| The **Map** camera is unavailable, or there is no **Refresh map** button | Do [step 4](#4-turn-on-the-map-optional). |
 | Could not download the map | Check the region, the credentials and that the **IoT Core** service of your Tuya project is active, as it can expire. |
 | The robot accepts commands, but the status is unknown or does not change | See [Blocking the robot's internet access](#blocking-the-robots-internet-access). |
+| The map has gaps or uneven outlines | This is normal: see [Reading the map](#reading-the-map) and [Improving the map](#improving-the-map). |
+| The map does not show a change made in the app | Press **Refresh map**, with the robot online. |
 | A repair asks to map the areas again | The rooms changed in the app. Review the [names](#5-name-the-rooms) and the [areas](#6-link-rooms-to-areas). |
 
 Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) with the diagnostics file: device page → ⋮ → **Download diagnostics**. The local key, cloud credentials, IP address, device ID, map image and ID, room names and possible serial numbers are removed from it. If you made the file with version 0.6.1 or older, update and download it again before sharing.

@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
 from .client import TuyaVacuumClient
@@ -77,6 +77,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
     entry.runtime_data = RuntimeData(client, map_manager, history)
 
     @callback
+    def _fill_map_id() -> None:
+        # The cloud map carries the same mapId the room command needs. Only fill an empty
+        # value: the cloud copy may be older than what the robot reported.
+        layout = map_manager.layout
+        if entry.data.get(CONF_MAP_ID) is None and layout is not None and layout.map_id is not None:
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_MAP_ID: layout.map_id}
+            )
+
+    _fill_map_id()  # map cached by a previous run
+    # Connected before the platforms, so entities already see the ID when they update.
+    entry.async_on_unload(async_dispatcher_connect(hass, signal, _fill_map_id))
+
+    @callback
     def _on_update() -> None:
         # New mapId seen in a command (e.g. home remapped in the app) -> store it
         seen = client.last_map_id
@@ -105,6 +119,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TuyaRoomVacuumConfigEntr
         # Reload only when options change (not when the stored mapId is updated).
         if dict(entry.options) != options_snapshot:
             await hass.config_entries.async_reload(entry.entry_id)
+        else:
+            _fill_map_id()  # the ID may have been cleared in the options
 
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     return True

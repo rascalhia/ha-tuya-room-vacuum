@@ -42,7 +42,10 @@ class RoomCleanButton(TuyaRoomVacuumEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         if self.map_id is None:
-            raise HomeAssistantError("Unknown mapId")
+            raise HomeAssistantError(
+                "Unknown mapId: add the Tuya cloud credentials in the integration options "
+                "or start a room clean from the vendor app once"
+            )
         try:
             self.client.send({DP_COMMAND: build_room_clean(self.map_id, [self._room])})
         except DeviceError as err:

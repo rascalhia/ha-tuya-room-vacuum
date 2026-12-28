@@ -16,7 +16,7 @@
         },
         "data_description": {
           "local_key": "Obtenha com `python -m tinytuya wizard` usando as credenciais do seu projeto na Tuya IoT Cloud.",
-          "map_id": "Deixe vazio para detectar na próxima limpeza por cômodo iniciada pelo app do fabricante.",
+          "map_id": "Deixe vazio: ele é preenchido pelo mapa da nuvem Tuya ou, sem ele, na próxima limpeza por cômodo iniciada pelo app do fabricante.",
           "segment_names": "Exemplo: 1=Banheiro, 2=Sala. Um botão é criado para cada cômodo."
         }
       }
@@ -44,7 +44,7 @@
           "cloud_secret": "Access Secret da nuvem Tuya (opcional)"
         },
         "data_description": {
-          "map_id": "Deixe vazio para detectar na próxima limpeza por cômodo iniciada pelo app do fabricante.",
+          "map_id": "Deixe vazio: ele é preenchido pelo mapa da nuvem Tuya ou, sem ele, na próxima limpeza por cômodo iniciada pelo app do fabricante.",
           "segment_names": "Exemplo: 1=Banheiro, 2=Sala. Um botão é criado para cada cômodo.",
           "cloud_key": "Usado só para baixar o mapa (uma vez, e de novo quando a casa for remapeada). Mesmas credenciais do wizard do tinytuya.",
           "cloud_region": "Data center do seu projeto IoT da Tuya (us = Western America)."
