@@ -155,8 +155,8 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
         map_id = self.map_id
         if map_id is None:
             raise HomeAssistantError(
-                "Unknown mapId: start a room clean from the vendor app once "
-                "or set the map ID in the integration options"
+                "Unknown mapId: add the Tuya cloud credentials in the integration options "
+                "or start a room clean from the vendor app once"
             )
         self._send({DP_COMMAND: build_room_clean(map_id, rooms)})
 

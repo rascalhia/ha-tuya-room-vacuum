@@ -16,7 +16,7 @@
         },
         "data_description": {
           "local_key": "Get it with `python -m tinytuya wizard` using your Tuya IoT Cloud project credentials.",
-          "map_id": "Leave empty to detect it the next time a room clean is started from the vendor app.",
+          "map_id": "Leave empty: it is filled in from the Tuya cloud map or, without it, the next time a room clean is started from the vendor app.",
           "segment_names": "Example: 1=Bathroom, 2=Living room. A button is created for each room."
         }
       }
@@ -44,7 +44,7 @@
           "cloud_secret": "Tuya cloud Access Secret (optional)"
         },
         "data_description": {
-          "map_id": "Leave empty to detect it the next time a room clean is started from the vendor app.",
+          "map_id": "Leave empty: it is filled in from the Tuya cloud map or, without it, the next time a room clean is started from the vendor app.",
           "segment_names": "Example: 1=Bathroom, 2=Living room. A button is created for each room.",
           "cloud_key": "Only used to download the map (once, and again when the home is re-mapped). Same credentials as the tinytuya wizard.",
           "cloud_region": "Data center of your Tuya IoT project (us = Western America)."

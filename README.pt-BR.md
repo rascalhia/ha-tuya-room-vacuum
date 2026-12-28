@@ -16,7 +16,7 @@ A maioria das integrações Tuya só oferece iniciar, parar e voltar à base nes
 <img src="docs/images/clean_area.png" width="240" alt="Escolha das áreas para limpar no Home Assistant">
 </p>
 
-<sub>O mapa dos prints é sintético, não é de uma casa real.</sub>
+<sub>O mapa dos prints é um desenho de exemplo, com paredes retas e cômodos inteiros. O do seu robô terá contornos irregulares e vazios no lugar dos móveis: [veja por quê](#como-ler-o-mapa).</sub>
 
 **Conteúdo:** [Recursos](#recursos) · [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Configuração](#configuração) · [Uso](#uso) · [Entidades](#entidades) · [Bloqueio da internet](#bloqueio-da-internet-do-robô) · [Solução de problemas](#solução-de-problemas) · [Limitações](#limitações-conhecidas) · [Comparação](#comparação) · [Como contribuir](#como-contribuir)
 
@@ -79,7 +79,7 @@ Ou vá em **Configurações → Dispositivos e serviços → Adicionar integraç
 | Campo | O que preencher |
 |---|---|
 | Endereço IP, Device ID, Local key, Versão do protocolo | Dados do passo 1 |
-| ID do mapa | Deixe vazio; o passo 3 preenche |
+| ID do mapa | Deixe vazio; o passo 3 ou o 4 preenche |
 | Modelo | Opcional, aparece na página do dispositivo |
 | Nomes dos cômodos | Pode ficar para o passo 5 |
 
@@ -89,13 +89,62 @@ A partir daqui, iniciar, pausar, parar e voltar à base já funcionam.
 
 A limpeza por cômodo precisa do ID do mapa do robô. Com a integração rodando e o robô conectado à internet, **inicie uma limpeza por cômodo pelo app do fabricante, uma única vez**. A integração vê o comando e guarda o ID.
 
-Até lá, os botões de cômodo dão o erro "Unknown mapId".
+Se você vai ativar o mapa no passo 4, pode pular este: o ID vem junto com o mapa (a partir da versão 0.6.3).
+
+Sem o ID, os botões de cômodo dão o erro "Unknown mapId".
 
 ### 4. Ativar o mapa (opcional)
 
-O robô guarda o mapa na nuvem da Tuya, então o download usa o mesmo Access ID e Secret do passo 1. Abra as **opções** da integração e preencha o **Access ID**, o **Access Secret** e a **região** do seu projeto.
+Este passo mostra o mapa no Home Assistant e preenche o ID do mapa, se ele estiver vazio. Sem ele, a câmera **Mapa** fica indisponível. O robô guarda o mapa na nuvem da Tuya, e a integração baixa de lá com o mesmo projeto do passo 1.
 
-O mapa é baixado uma vez e fica guardado no Home Assistant. Ele só é baixado de novo quando o robô informa um mapa novo ou quando você aperta **Atualizar mapa**. O trajeto e a posição são lidos do robô pela rede local.
+1. No app do fabricante, confira se o mapa da casa está pronto e dividido em cômodos.
+2. Na [Tuya IoT Platform](https://iot.tuya.com/), abra o seu projeto e copie o **Access ID** e o **Access Secret**. Veja também o **data center** do projeto e se o serviço **IoT Core** está ativo.
+3. No Home Assistant, vá em **Configurações → Dispositivos e serviços → Tuya Room Vacuum (local)** e abra as **opções** (⚙️).
+4. Preencha o **Access ID**, o **Access Secret** e a **região**, que é o data center do projeto:
+
+   | Região | Data center |
+   |---|---|
+   | `us` | Western America |
+   | `us-e` | Eastern America |
+   | `eu` | Central Europe |
+   | `eu-w` | Western Europe |
+   | `in` | India |
+   | `sg` | Singapore |
+   | `cn` | China |
+
+5. Aperte **Enviar**. A integração testa o download na hora: se algo estiver errado, a tela mostra o erro e não salva.
+6. Abra a câmera **Mapa** na página do dispositivo. Os cômodos devem aparecer coloridos, com nome ou número.
+7. Para ver o mapa no dashboard, use a câmera no campo `map` do [card](#card-no-dashboard).
+
+O mapa fica guardado no Home Assistant. Ele só é baixado de novo quando o robô informa um mapa novo ou quando você aperta **Atualizar mapa**. O trajeto e a posição são lidos do robô pela rede local.
+
+#### Como ler o mapa
+
+O mapa não é a planta da casa: é o que o robô conseguiu registrar do chão. A integração mostra esses dados como vêm, sem endireitar paredes nem preencher vazios. É normal ele ficar assim:
+
+<img src="docs/images/realistic_map.png" width="300" alt="Exemplo de mapa com contornos irregulares e vazios no lugar dos móveis">
+
+<sub>Exemplo gerado para esta documentação, não é de uma casa real.</sub>
+
+| No mapa | O que é |
+|---|---|
+| Áreas coloridas | Chão registrado, uma cor por cômodo |
+| Vazio (aparece a cor de fundo do card: branco no tema claro) | Lugar que o robô não registrou, como embaixo de móveis baixos ou o lado de fora |
+| Cinza-escuro | Parede ou obstáculo, como pés de cadeira |
+| Cinza-claro | Chão que não pertence a nenhum cômodo |
+| Contorno vermelho | Zona proibida criada no app |
+| Linha branca | Trajeto da limpeza |
+| Círculo verde / azul | Base / robô |
+
+Os vazios não atrapalham a limpeza por cômodo, que usa o número do cômodo e não o desenho.
+
+#### Como melhorar o mapa
+
+1. **Libere o chão.** Abra as portas, tire cadeiras e objetos soltos e faça uma limpeza da casa toda. O que o robô não alcança, como embaixo de um sofá baixo, continua vazio.
+2. **Ajuste os cômodos no app do fabricante**, se ele permitir juntar, dividir ou criar zonas proibidas. A integração não edita o mapa.
+3. **Aperte Atualizar mapa** no Home Assistant, com o robô conectado à internet. As mudanças que mantêm o mesmo ID do mapa não são baixadas sozinhas.
+
+Mapear a casa do zero é o último recurso: muda o ID do mapa e os números dos cômodos. Se fizer isso, repita o [passo 3](#3-detectar-o-id-do-mapa) e revise os passos 5 e 6.
 
 ### 5. Dar nome aos cômodos
 
@@ -331,9 +380,12 @@ Se você depende do status, da posição no mapa ou da "Última limpeza", não b
 |---|---|
 | "Não foi possível conectar ao robô" | Confira o IP e se nenhuma regra de firewall separa o Home Assistant do robô. Teste a versão do protocolo mostrada por `python -m tinytuya scan`. |
 | "Local key ou versão do protocolo incorreta" | Rode o wizard de novo: parear o robô outra vez no app muda a local key. |
-| "Unknown mapId" ao limpar um cômodo | Faça o [passo 3](#3-detectar-o-id-do-mapa). |
+| "Unknown mapId" ao limpar um cômodo | Faça o [passo 3](#3-detectar-o-id-do-mapa) ou o [passo 4](#4-ativar-o-mapa-opcional). |
+| A câmera **Mapa** está indisponível, ou não existe o botão **Atualizar mapa** | Faça o [passo 4](#4-ativar-o-mapa-opcional). |
 | Não foi possível baixar o mapa | Confira a região, as credenciais e se o serviço **IoT Core** do projeto na Tuya está ativo, porque ele pode expirar. |
 | O robô aceita comandos, mas o status fica desconhecido ou não muda | Veja [Bloqueio da internet do robô](#bloqueio-da-internet-do-robô). |
+| O mapa tem vazios ou contornos tortos | É normal: veja [Como ler o mapa](#como-ler-o-mapa) e [Como melhorar o mapa](#como-melhorar-o-mapa). |
+| O mapa não mostra uma mudança feita no app | Aperte **Atualizar mapa**, com o robô conectado à internet. |
 | Um reparo pede para mapear as áreas de novo | Os cômodos mudaram no app. Revise os [nomes](#5-dar-nome-aos-cômodos) e as [áreas](#6-ligar-os-cômodos-às-áreas). |
 
 Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose), em português ou inglês, com o arquivo de diagnóstico: página do dispositivo → ⋮ → **Baixar diagnósticos**. A local key, as credenciais da nuvem, o IP, o device ID, a imagem e o ID do mapa, os nomes dos cômodos e possíveis números de série são retirados dele. Se o arquivo foi gerado na versão 0.6.1 ou anterior, atualize e baixe de novo antes de compartilhar.
