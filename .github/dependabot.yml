@@ -5,16 +5,17 @@ updates:
     schedule:
       interval: monthly
 
-  # Test dependencies (requirements_test.txt). A new
-  # pytest-homeassistant-custom-component also brings a newer Home Assistant.
+  # Test dependencies. A new pytest-homeassistant (requirements_test.txt) brings the
+  # Home Assistant release with the same version number.
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
     ignore:
       # The version users get is pinned in manifest.json; it is updated together
-      # with requirements_test.txt through the "Check tinytuya version" issue.
+      # with the requirements_test files through the "Check tinytuya version" issue.
       - dependency-name: tinytuya
-      # Held below 10 on purpose (see requirements_test.txt). Remove this entry
-      # together with the pin once the test plugin supports habluetooth 10.
+      # Both only serve the minimum Home Assistant version (requirements_test_min.txt)
+      # and change by hand with it.
+      - dependency-name: pytest-homeassistant-custom-component
       - dependency-name: habluetooth

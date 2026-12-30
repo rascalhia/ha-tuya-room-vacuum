@@ -7,10 +7,14 @@ from typing import Any, ClassVar
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.tuya_room_vacuum.const import DOMAIN
 from custom_components.tuya_room_vacuum.protocol import PathTracker
+
+try:
+    from pytest_homeassistant.common import MockConfigEntry
+except ImportError:  # minimum supported Home Assistant, see requirements_test_min.txt
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 DEVICE_ID = "eb0000000000000000test"
 ROOM_NAMES = "1=Kitchen\n2=Living room\n3=Office"
