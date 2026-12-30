@@ -244,7 +244,7 @@ mode: single
 
 ### Dashboard card
 
-The integration works with the [vacuum-card](https://github.com/denysdovhan/vacuum-card), including the live map.
+The integration works with the [vacuum-card](https://github.com/denysdovhan/vacuum-card), including the live map and the charging and room cleaning status.
 
 <details>
 <summary>Full card configuration</summary>
@@ -386,6 +386,7 @@ If you rely on the status, map position or "Last cleaned" sensors, do not block 
 | The robot accepts commands, but the status is unknown or does not change | See [Blocking the robot's internet access](#blocking-the-robots-internet-access). |
 | The map has gaps or uneven outlines | This is normal: see [Reading the map](#reading-the-map) and [Improving the map](#improving-the-map). |
 | The map does not show a change made in the app | Press **Refresh map**, with the robot online. |
+| The vacuum-card shows the wrong variant of your language, such as European Portuguese | In your Home Assistant user profile, choose the language again and reload the page. If no language was ever chosen, the card guesses it from the browser. |
 | A repair asks to map the areas again | The rooms changed in the app. Review the [names](#5-name-the-rooms) and the [areas](#6-link-rooms-to-areas). |
 
 Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/issues/new/choose) with the diagnostics file: device page → ⋮ → **Download diagnostics**. The local key, cloud credentials, IP address, device ID, map image and ID, room names and possible serial numbers are removed from it. If you made the file with version 0.6.1 or older, update and download it again before sharing.

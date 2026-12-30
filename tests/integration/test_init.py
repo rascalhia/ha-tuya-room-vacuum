@@ -211,3 +211,24 @@ async def test_status_refused_raises_and_clears_repair(
     await hass.async_block_till_done()
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert hass.states.get(vacuum_id).state == "docked"
+
+
+async def test_status_attribute_for_cards(hass: HomeAssistant, config_entry, fake_client) -> None:
+    client = await _setup(hass, config_entry, fake_client)
+    vacuum_id = _entity_id(hass, "vacuum", "_vacuum")
+    for dps, state, status in (
+        ({"105": "chargring"}, "docked", "charging"),
+        ({"105": "fullcharge"}, "docked", "docked"),
+        ({"105": "dustcenterworking"}, "docked", "docked"),
+        ({"105": "tocharge"}, "returning", "returning"),
+        ({"105": "selectroom", "101": True}, "cleaning", "segment_cleaning"),
+        ({"105": "totaling", "101": True}, "cleaning", "cleaning"),
+        ({"105": "selectroom", "101": True, "102": True}, "paused", "paused"),
+        ({"105": "fault"}, "error", "error"),
+        ({}, "unknown", None),
+    ):
+        client.push(dps=dps)
+        await hass.async_block_till_done()
+        vacuum = hass.states.get(vacuum_id)
+        assert vacuum.state == state
+        assert vacuum.attributes["status"] == status
