@@ -11,9 +11,13 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 import lz4.block
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .conftest import DEVICE_ID
+
+try:
+    from pytest_homeassistant.common import MockConfigEntry
+except ImportError:  # minimum supported Home Assistant, see requirements_test_min.txt
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 CLOUD_OPTIONS = {"cloud_region": "us", "cloud_key": "id", "cloud_secret": "secret"}
 

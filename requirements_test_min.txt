@@ -1,0 +1,9 @@
+# Integration tests on the minimum supported Home Assistant (hacs.json). This package pins
+# homeassistant==2026.3.1; it was discontinued in favour of pytest-homeassistant, which
+# starts at 2026.11. Change it only when the minimum version changes.
+pytest-homeassistant-custom-component==0.13.317
+tinytuya==1.22.0
+lz4
+PyTurboJPEG
+# habluetooth 10 removed a function that this package patches.
+habluetooth<10
