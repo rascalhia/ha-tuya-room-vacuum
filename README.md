@@ -47,13 +47,20 @@ Not sure about your model? See [Contributing](#contributing).
 
 ## Installation
 
-**HACS (recommended)**
+**Home Assistant 2026.11 or newer: Marketplace (recommended)**
+
+1. Go to **Settings → Marketplace** and select **Add from link**.
+2. Enter `https://github.com/rascalhia/ha-tuya-room-vacuum` and select **Add**. If asked for the type, choose **Integration**. Home Assistant may ask you to connect a GitHub account.
+3. Open **Tuya Room Vacuum (local)** and select **Install**.
+
+If you installed it with HACS before, it moved to the Marketplace by itself.
+
+**Home Assistant 2026.3 to 2026.10: HACS**
 
 [![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tuya-room-vacuum&category=integration)
 
 1. Use the button above, or in HACS open ⋮ → **Custom repositories** and add `https://github.com/rascalhia/ha-tuya-room-vacuum` as **Integration**.
-2. Download **Tuya Room Vacuum (local)**.
-3. Restart Home Assistant.
+2. Download **Tuya Room Vacuum (local)** and restart Home Assistant.
 
 **Manual:** copy `custom_components/tuya_room_vacuum` into `/config/custom_components/` and restart.
 
@@ -371,9 +378,18 @@ The integration talks to the robot only on your network, but **the tested robot 
 - **Frozen:** it keeps answering with old values, such as "docked" while it is cleaning. The integration cannot detect this yet.
 - **Refused:** it answers `data unvalid` and the entities become unknown. The integration raises a repair in Home Assistant.
 
-It worked blocked for 10 days before the first failure, and the second one was noticed about 14 hours after blocking it again. Both times, allowing internet access brought the status back; restarting the robot, tried once while it was blocked, did not. What the robot needs exactly is still being investigated.
+It worked fully blocked for 10 days before the first failure, and the second one was noticed about 14 hours after blocking it again. Both times, allowing internet access brought the status back; restarting the robot, tried once while it was blocked, did not.
 
-If you rely on the status, map position or "Last cleaned" sensors, do not block the robot for now. If you do block it, finish the [setup](#setup) first, because detecting the map ID uses the vendor app.
+**What to allow:** with only these two open and everything else blocked, the tested robot has kept its status up to date for 5 days so far:
+
+| From the robot to | Why |
+|---|---|
+| Your router: ping (ICMP) | Without it, the robot did not even try to reach the cloud |
+| Any address: TCP port **8883** | Connection to the Tuya cloud; the address changes, so allow the port |
+
+This keeps the status working, but it **does not isolate the robot from the cloud**: through port 8883 the robot reports its data, including the cleaning path, and the vendor app can still control it.
+
+Finish the [setup](#setup) before blocking the robot, because detecting the map ID may need the vendor app.
 
 ## Troubleshooting
 

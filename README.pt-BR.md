@@ -47,13 +47,20 @@ Tem outro modelo? Veja [Como contribuir](#como-contribuir).
 
 ## Instalação
 
-**HACS (recomendado)**
+**Home Assistant 2026.11 ou mais novo: Marketplace (recomendado)**
+
+1. Vá em **Configurações → Marketplace** e escolha a opção de adicionar por link (**Add from link**).
+2. Informe `https://github.com/rascalhia/ha-tuya-room-vacuum` e adicione. Se ele pedir o tipo, escolha **Integração**. O Home Assistant pode pedir para conectar uma conta do GitHub.
+3. Abra **Tuya Room Vacuum (local)** e instale.
+
+Se você já tinha instalado pelo HACS, a integração passou para o Marketplace sozinha.
+
+**Home Assistant 2026.3 a 2026.10: HACS**
 
 [![Abrir este repositório no HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tuya-room-vacuum&category=integration)
 
 1. Use o botão acima ou, no HACS, abra ⋮ → **Repositórios personalizados** e adicione `https://github.com/rascalhia/ha-tuya-room-vacuum` como **Integração**.
-2. Baixe **Tuya Room Vacuum (local)**.
-3. Reinicie o Home Assistant.
+2. Baixe **Tuya Room Vacuum (local)** e reinicie o Home Assistant.
 
 **Manual:** copie `custom_components/tuya_room_vacuum` para `/config/custom_components/` e reinicie.
 
@@ -371,9 +378,18 @@ A integração conversa com o robô só pela sua rede, mas **o robô testado pre
 - **Congelado:** continua respondendo com valores velhos, como "na base" enquanto está limpando. A integração ainda não consegue detectar esse caso.
 - **Recusado:** responde `data unvalid` e as entidades ficam desconhecidas. A integração mostra um aviso em Reparos.
 
-Ele funcionou bloqueado por 10 dias até a primeira falha, e a segunda foi notada cerca de 14 horas depois de bloquear de novo. Nas duas vezes, liberar a internet trouxe o status de volta; reiniciar o robô, testado uma vez com ele bloqueado, não resolveu. Ainda estamos investigando do que exatamente ele precisa.
+Ele funcionou totalmente bloqueado por 10 dias até a primeira falha, e a segunda foi notada cerca de 14 horas depois de bloquear de novo. Nas duas vezes, liberar a internet trouxe o status de volta; reiniciar o robô, testado uma vez com ele bloqueado, não resolveu.
 
-Se você depende do status, da posição no mapa ou da "Última limpeza", não bloqueie o robô por enquanto. Se for bloquear, termine a [configuração](#configuração) antes, porque a detecção do ID do mapa usa o app do fabricante.
+**O que liberar:** só com estes dois acessos abertos e todo o resto bloqueado, o robô testado mantém o status em dia há 5 dias até agora:
+
+| Do robô para | Por quê |
+|---|---|
+| O seu roteador: ping (ICMP) | Sem ele, o robô nem tentava chegar à nuvem |
+| Qualquer endereço: porta TCP **8883** | Conexão com a nuvem da Tuya; o endereço muda, então libere a porta |
+
+Isso mantém o status funcionando, mas **não isola o robô da nuvem**: pela porta 8883 ele envia os dados, inclusive o trajeto da limpeza, e o app do fabricante continua controlando o robô.
+
+Termine a [configuração](#configuração) antes de bloquear o robô, porque a detecção do ID do mapa pode precisar do app do fabricante.
 
 ## Solução de problemas
 
