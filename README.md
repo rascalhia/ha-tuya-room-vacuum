@@ -25,6 +25,7 @@ Most Tuya integrations only offer start, stop and dock for these robots, and cho
 - **Room cleaning** by Home Assistant area, or with one button per room
 - **Live map** (optional) with coloured rooms, no-go zones, dock, path and robot position
 - **Last cleaned** date per room, for automations
+- **Suction, water level and mop-only** control
 - **Detailed status**: cleaning rooms, returning, emptying dustbin, charging, error…
 - Battery, current task and lifetime totals, and remaining life of brushes and filter
 - **Local control**: the Tuya cloud is optional and only used to download the map
@@ -46,13 +47,20 @@ Not sure about your model? See [Contributing](#contributing).
 
 ## Installation
 
-**HACS (recommended)**
+**Home Assistant 2026.11 or newer: Marketplace (recommended)**
+
+1. Go to **Settings → Marketplace** and select **Add from link**.
+2. Enter `https://github.com/rascalhia/ha-tuya-room-vacuum` and select **Add**. If asked for the type, choose **Integration**. Home Assistant may ask you to connect a GitHub account.
+3. Open **Tuya Room Vacuum (local)** and select **Install**.
+
+If you installed it with HACS before, it moved to the Marketplace by itself.
+
+**Home Assistant 2026.3 to 2026.10: HACS**
 
 [![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tuya-room-vacuum&category=integration)
 
 1. Use the button above, or in HACS open ⋮ → **Custom repositories** and add `https://github.com/rascalhia/ha-tuya-room-vacuum` as **Integration**.
-2. Download **Tuya Room Vacuum (local)**.
-3. Restart Home Assistant.
+2. Download **Tuya Room Vacuum (local)** and restart Home Assistant.
 
 **Manual:** copy `custom_components/tuya_room_vacuum` into `/config/custom_components/` and restart.
 
@@ -304,8 +312,6 @@ shortcuts:
     icon: mdi:shower
 ```
 
-The card's **locate** button shows an error, because this integration does not support locate.
-
 </details>
 
 ### Extra commands
@@ -344,7 +350,7 @@ data:
 
 | Entity | What it shows or does |
 |---|---|
-| Vacuum | Start, pause, stop, return to dock and clean by area |
+| Vacuum | Start, pause, stop, return to dock, locate, suction and clean by area |
 | Clean *room* (button) | Cleans only that room |
 | Refresh map (button) | Downloads the map again; needs the cloud credentials |
 | Map (camera) | Rooms, no-go zones, dock, path and position; needs the downloaded map |
@@ -353,7 +359,9 @@ data:
 | Total cleaned area, Total cleaning time, Total cleanings | Lifetime totals |
 | Last cleaned: *room* | When the room was last cleaned |
 | Side brush, Main brush, Filter | Remaining life in %, based on 200, 300 and 150 hours |
-| Suction, Water level | Current setting, read-only |
+| Suction, Water level (selects) | Change the suction (Quiet, Standard, Power, Max) and the water level (Low, Medium, High). Sensors with the same names show the raw value |
+| Only mop (switch) | Mops without vacuuming, in whole-home and room cleaning; available only with the mop attached |
+| Mop attached | Whether the mop is on the robot |
 | Error code, Last event | Raw codes from the robot, for diagnostics |
 
 ### How "Last cleaned" is updated
@@ -370,9 +378,18 @@ The integration talks to the robot only on your network, but **the tested robot 
 - **Frozen:** it keeps answering with old values, such as "docked" while it is cleaning. The integration cannot detect this yet.
 - **Refused:** it answers `data unvalid` and the entities become unknown. The integration raises a repair in Home Assistant.
 
-It worked blocked for 10 days before the first failure, and the second one was noticed about 14 hours after blocking it again. Both times, allowing internet access brought the status back; restarting the robot, tried once while it was blocked, did not. What the robot needs exactly is still being investigated.
+It worked fully blocked for 10 days before the first failure, and the second one was noticed about 14 hours after blocking it again. Both times, allowing internet access brought the status back; restarting the robot, tried once while it was blocked, did not.
 
-If you rely on the status, map position or "Last cleaned" sensors, do not block the robot for now. If you do block it, finish the [setup](#setup) first, because detecting the map ID uses the vendor app.
+**What to allow:** with only these two open and everything else blocked, the tested robot has kept its status up to date for 5 days so far:
+
+| From the robot to | Why |
+|---|---|
+| Your router: ping (ICMP) | Without it, the robot did not even try to reach the cloud |
+| Any address: TCP port **8883** | Connection to the Tuya cloud; the address changes, so allow the port |
+
+This keeps the status working, but it **does not isolate the robot from the cloud**: through port 8883 the robot reports its data, including the cleaning path, and the vendor app can still control it.
+
+Finish the [setup](#setup) before blocking the robot, because detecting the map ID may need the vendor app.
 
 ## Troubleshooting
 
@@ -393,8 +410,7 @@ Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/is
 
 ## Known limitations
 
-- **Locate** is not supported: the robot does not offer it on the local network.
-- **Suction and water level** are read-only for now.
+- **Vacuuming without mopping** needs the mop removed: the robot has no option to turn the water off.
 - Maps in Tuya's **binary** format are not supported, only JSON.
 - The robot can **freeze or stop reporting its status** while blocked from the internet ([details](#blocking-the-robots-internet-access)).
 - **Mapping the home again** in the app changes the room numbers, so names and areas must be reviewed.

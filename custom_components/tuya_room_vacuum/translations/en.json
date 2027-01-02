@@ -90,7 +90,14 @@
           "paused": "Paused",
           "sleep": "Sleeping",
           "fault": "Error",
-          "error": "Error"
+          "error": "Error",
+          "sweep": "Sweeping",
+          "mop": "Mopping",
+          "areaing": "Cleaning zone",
+          "pointing": "Spot cleaning",
+          "curpointing": "Going to a point",
+          "remotectl": "Remote control",
+          "dormant": "Sleeping"
         }
       },
       "clean_time": {
@@ -136,6 +143,39 @@
     "camera": {
       "map": {
         "name": "Map"
+      }
+    },
+    "select": {
+      "suction": {
+        "name": "Suction",
+        "state": {
+          "quiet": "Quiet",
+          "auto": "Standard",
+          "strong": "Power",
+          "max": "Max"
+        }
+      },
+      "water_level": {
+        "name": "Water level",
+        "state": {
+          "low": "Low",
+          "mid": "Medium",
+          "high": "High"
+        }
+      }
+    },
+    "switch": {
+      "only_mop": {
+        "name": "Only mop"
+      }
+    },
+    "binary_sensor": {
+      "mop_installed": {
+        "name": "Mop attached",
+        "state": {
+          "off": "Detached",
+          "on": "Attached"
+        }
       }
     }
   },

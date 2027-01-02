@@ -25,6 +25,7 @@ A maioria das integrações Tuya só oferece iniciar, parar e voltar à base nes
 - **Limpeza por cômodo** pelas áreas do Home Assistant ou com um botão por cômodo
 - **Mapa ao vivo** (opcional) com cômodos coloridos, zonas proibidas, base, trajeto e posição do robô
 - Data da **última limpeza** de cada cômodo, para usar em automações
+- Controle de **sucção, nível de água e só passar pano**
 - **Status detalhado**: limpando cômodo, voltando à base, esvaziando reservatório, carregando, erro…
 - Bateria, tarefa atual, totais acumulados e vida útil restante das escovas e do filtro
 - **Controle local**: a nuvem da Tuya é opcional e só serve para baixar o mapa
@@ -46,13 +47,20 @@ Tem outro modelo? Veja [Como contribuir](#como-contribuir).
 
 ## Instalação
 
-**HACS (recomendado)**
+**Home Assistant 2026.11 ou mais novo: Marketplace (recomendado)**
+
+1. Vá em **Configurações → Marketplace** e escolha a opção de adicionar por link (**Add from link**).
+2. Informe `https://github.com/rascalhia/ha-tuya-room-vacuum` e adicione. Se ele pedir o tipo, escolha **Integração**. O Home Assistant pode pedir para conectar uma conta do GitHub.
+3. Abra **Tuya Room Vacuum (local)** e instale.
+
+Se você já tinha instalado pelo HACS, a integração passou para o Marketplace sozinha.
+
+**Home Assistant 2026.3 a 2026.10: HACS**
 
 [![Abrir este repositório no HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rascalhia&repository=ha-tuya-room-vacuum&category=integration)
 
 1. Use o botão acima ou, no HACS, abra ⋮ → **Repositórios personalizados** e adicione `https://github.com/rascalhia/ha-tuya-room-vacuum` como **Integração**.
-2. Baixe **Tuya Room Vacuum (local)**.
-3. Reinicie o Home Assistant.
+2. Baixe **Tuya Room Vacuum (local)** e reinicie o Home Assistant.
 
 **Manual:** copie `custom_components/tuya_room_vacuum` para `/config/custom_components/` e reinicie.
 
@@ -304,8 +312,6 @@ shortcuts:
     icon: mdi:shower
 ```
 
-O botão de **localizar** do card mostra um erro, porque a integração não tem essa função.
-
 </details>
 
 ### Comandos extras
@@ -344,7 +350,7 @@ data:
 
 | Entidade | O que mostra ou faz |
 |---|---|
-| Aspirador | Iniciar, pausar, parar, voltar à base e limpar por área |
+| Aspirador | Iniciar, pausar, parar, voltar à base, localizar, sucção e limpar por área |
 | Limpar *cômodo* (botão) | Limpa só aquele cômodo |
 | Atualizar mapa (botão) | Baixa o mapa de novo; precisa das credenciais da nuvem |
 | Mapa (câmera) | Cômodos, zonas proibidas, base, trajeto e posição; precisa do mapa baixado |
@@ -353,7 +359,9 @@ data:
 | Área total, Tempo total, Total de limpezas | Totais acumulados |
 | Última limpeza: *cômodo* | Quando o cômodo foi limpo pela última vez |
 | Escova lateral, Escova principal, Filtro | Vida útil restante em %, com base em 200, 300 e 150 horas |
-| Sucção, Nível de água | Ajuste atual, somente leitura |
+| Sucção, Nível de água (seletores) | Mudam a sucção (Silenciosa, Padrão, Forte, Máxima) e o nível de água (Baixo, Médio, Alto). Os sensores com os mesmos nomes mostram o valor bruto |
+| Só passar pano (interruptor) | Passa pano sem aspirar, na casa toda ou por cômodo; só fica disponível com o pano instalado |
+| Pano instalado | Se o pano está no robô |
 | Código de erro, Último evento | Códigos brutos do robô, para diagnóstico |
 
 ### Como a "Última limpeza" é atualizada
@@ -370,9 +378,18 @@ A integração conversa com o robô só pela sua rede, mas **o robô testado pre
 - **Congelado:** continua respondendo com valores velhos, como "na base" enquanto está limpando. A integração ainda não consegue detectar esse caso.
 - **Recusado:** responde `data unvalid` e as entidades ficam desconhecidas. A integração mostra um aviso em Reparos.
 
-Ele funcionou bloqueado por 10 dias até a primeira falha, e a segunda foi notada cerca de 14 horas depois de bloquear de novo. Nas duas vezes, liberar a internet trouxe o status de volta; reiniciar o robô, testado uma vez com ele bloqueado, não resolveu. Ainda estamos investigando do que exatamente ele precisa.
+Ele funcionou totalmente bloqueado por 10 dias até a primeira falha, e a segunda foi notada cerca de 14 horas depois de bloquear de novo. Nas duas vezes, liberar a internet trouxe o status de volta; reiniciar o robô, testado uma vez com ele bloqueado, não resolveu.
 
-Se você depende do status, da posição no mapa ou da "Última limpeza", não bloqueie o robô por enquanto. Se for bloquear, termine a [configuração](#configuração) antes, porque a detecção do ID do mapa usa o app do fabricante.
+**O que liberar:** só com estes dois acessos abertos e todo o resto bloqueado, o robô testado mantém o status em dia há 5 dias até agora:
+
+| Do robô para | Por quê |
+|---|---|
+| O seu roteador: ping (ICMP) | Sem ele, o robô nem tentava chegar à nuvem |
+| Qualquer endereço: porta TCP **8883** | Conexão com a nuvem da Tuya; o endereço muda, então libere a porta |
+
+Isso mantém o status funcionando, mas **não isola o robô da nuvem**: pela porta 8883 ele envia os dados, inclusive o trajeto da limpeza, e o app do fabricante continua controlando o robô.
+
+Termine a [configuração](#configuração) antes de bloquear o robô, porque a detecção do ID do mapa pode precisar do app do fabricante.
 
 ## Solução de problemas
 
@@ -393,8 +410,7 @@ Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum
 
 ## Limitações conhecidas
 
-- **Localizar** não funciona: o robô não oferece essa função na rede local.
-- **Sucção e nível de água** são somente leitura por enquanto.
+- **Só aspirar** exige retirar o pano: o robô não tem opção para desligar a água.
 - Mapas no formato **binário** da Tuya não são aceitos, só JSON.
 - O robô pode **congelar ou parar de informar o status** com a internet bloqueada ([detalhes](#bloqueio-da-internet-do-robô)).
 - **Remapear a casa** no app muda os números dos cômodos, então é preciso revisar os nomes e as áreas.

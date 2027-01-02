@@ -90,7 +90,14 @@
           "paused": "Pausada",
           "sleep": "Dormindo",
           "fault": "Erro",
-          "error": "Erro"
+          "error": "Erro",
+          "sweep": "Varrendo",
+          "mop": "Passando pano",
+          "areaing": "Limpando zona",
+          "pointing": "Limpando um ponto",
+          "curpointing": "Indo até um ponto",
+          "remotectl": "Controle remoto",
+          "dormant": "Dormindo"
         }
       },
       "clean_time": {
@@ -136,6 +143,39 @@
     "camera": {
       "map": {
         "name": "Mapa"
+      }
+    },
+    "select": {
+      "suction": {
+        "name": "Sucção",
+        "state": {
+          "quiet": "Silenciosa",
+          "auto": "Padrão",
+          "strong": "Forte",
+          "max": "Máxima"
+        }
+      },
+      "water_level": {
+        "name": "Nível de água",
+        "state": {
+          "low": "Baixo",
+          "mid": "Médio",
+          "high": "Alto"
+        }
+      }
+    },
+    "switch": {
+      "only_mop": {
+        "name": "Só passar pano"
+      }
+    },
+    "binary_sensor": {
+      "mop_installed": {
+        "name": "Pano instalado",
+        "state": {
+          "off": "Não",
+          "on": "Sim"
+        }
       }
     }
   },

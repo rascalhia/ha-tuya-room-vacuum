@@ -44,6 +44,24 @@
       "map": {
         "default": "mdi:floor-plan"
       }
+    },
+    "select": {
+      "suction": {
+        "default": "mdi:fan"
+      },
+      "water_level": {
+        "default": "mdi:water"
+      }
+    },
+    "switch": {
+      "only_mop": {
+        "default": "mdi:spray-bottle"
+      }
+    },
+    "binary_sensor": {
+      "mop_installed": {
+        "default": "mdi:spray-bottle"
+      }
     }
   }
 }

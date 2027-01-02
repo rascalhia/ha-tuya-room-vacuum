@@ -9,7 +9,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import TuyaRoomVacuumConfigEntry
-from .client import DeviceError
 from .cloud import CloudError
 from .const import DP_COMMAND
 from .entity import TuyaRoomVacuumEntity, known_rooms
@@ -22,7 +21,7 @@ async def async_setup_entry(
     entry: TuyaRoomVacuumConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    # Rooms come from the configured names plus the cached map (DP114 may not have arrived yet).
+    # Rooms come from the configured names plus the cached map.
     entities: list[ButtonEntity] = [
         RoomCleanButton(entry, room, name) for room, name in known_rooms(entry).items()
     ]
@@ -46,10 +45,7 @@ class RoomCleanButton(TuyaRoomVacuumEntity, ButtonEntity):
                 "Unknown mapId: add the Tuya cloud credentials in the integration options "
                 "or start a room clean from the vendor app once"
             )
-        try:
-            self.client.send({DP_COMMAND: build_room_clean(self.map_id, [self._room])})
-        except DeviceError as err:
-            raise HomeAssistantError(f"Vacuum unavailable: {err}") from err
+        self._send({DP_COMMAND: build_room_clean(self.map_id, [self._room])})
 
 
 class RefreshMapButton(TuyaRoomVacuumEntity, ButtonEntity):

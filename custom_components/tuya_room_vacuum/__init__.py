@@ -25,7 +25,15 @@ from .map_manager import MapManager, store_key
 
 STATUS_REFUSED_URL = "https://github.com/rascalhia/ha-tuya-room-vacuum#known-limitations"
 
-PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON, Platform.CAMERA]
+PLATFORMS = [
+    Platform.VACUUM,
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CAMERA,
+    Platform.SELECT,
+    Platform.SWITCH,
+]
 
 
 @dataclass

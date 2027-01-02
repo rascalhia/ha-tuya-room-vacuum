@@ -1,6 +1,6 @@
 # Protocol notes
 
-Everything here was reverse-engineered on a **KaBuM! Smart 900** (Tuya product `7vx4ulan46paequq`, local protocol 3.3) by watching the robot with [tinytuya](https://github.com/jasonacox/tinytuya) while using the vendor app. Other Tuya vacuums that report DPs from 101 upwards and use JSON on DP123/DP127 probably behave the same way. Reports are welcome.
+Everything here was reverse-engineered on a **KaBuM! Smart 900** (Tuya product `7vx4ulan46paequq`, local protocol 3.3) by watching the robot with [tinytuya](https://github.com/jasonacox/tinytuya) while using the vendor app. Names and accepted values come from the device model in the Tuya cloud (`GET /v2.0/cloud/thing/{device_id}/model`). Other Tuya vacuums that report DPs from 101 upwards and use JSON on DP123/DP127 probably behave the same way. Reports are welcome.
 
 ## Local data points
 
@@ -9,25 +9,37 @@ Everything here was reverse-engineered on a **KaBuM! Smart 900** (Tuya product `
 | 101 | bool | Start (`true`) / stop (`false`) | |
 | 102 | bool | Pause | |
 | 103 | bool | Return to dock | |
-| 104 | string | Mode | `selectroom`, `smart` (whole home), `backcharge` |
-| 105 | string | Status | `selectroom`, `totaling` (whole home), `tocharge`, `dustcenterworking`, `chargring` (sic), `fullcharge`, `fault` |
+| 104 | string | Mode | `selectroom`, `smart` (whole home), `zone`, `pose`, `curpointing`, `backcharge` |
+| 105 | string | Status | `selectroom`, `totaling` (whole home), `tocharge`, `dustcenterworking`, `chargring` (sic), `fullcharge`, `fault`. Also accepted, not seen: `idle`, `pointing`, `areaing`, `sweep`, `mop`, `pause`, `remotectl`, `dormant`, `curpointing` |
 | 106 | int | Battery % | |
 | 107 | int | Current task time, seconds (resets every task) | |
 | 108 | int | Current task area, m² (resets every task) | |
-| 109 | string | Suction | `max` |
-| 110 | string | Water level | `low` |
-| 114 | int | Number of rooms | `8` |
+| 109 | string | Suction | `quiet`, `auto` (Standard), `strong` (Power), `max`; also accepts `mop` |
+| 110 | string | Water level | `low`, `mid`, `high` (no "off") |
+| 112 | bool | Locate: write `true` and the robot speaks | |
+| 113 | bool | Do not disturb | |
+| 114 | int | Voice volume | 0–10 |
+| 115 | string | Reset consumables (not tested) | `resetsidebrush`, `resetmainbrush`, `resetfilter` |
 | 116 | int | Total cleaning time, seconds | |
 | 117 | int | Total cleaned area, m² | |
 | 118 | int | Total number of cleanings | |
 | 119 | int | Side brush usage, seconds (lifetime 200 h) | |
 | 120 | int | Main brush usage, seconds (lifetime 300 h) | |
 | 121 | int | Filter usage, seconds (lifetime 150 h) | |
-| 122 | int | Fault code | `0` |
+| 122 | int | Faults, one bit each | `0` |
 | 123 | raw | Live cleaning path (base64 JSON, see below) | |
 | 127 | raw | Command channel (base64 JSON, see below) | |
 | 128 | string | Event / voice prompt code (pulses `0` then the code) | `6` end of cleaning, `20` after emptying |
-| 130, 131 | string | Unknown, look like serial numbers: do not publish them | |
+| 129 | bool | Reset map: **erases the map, do not write it** | |
+| 130, 131 | string | Serial number and UUID: do not publish them | |
+| 135 | bool | Empty the dustbin (not tested) | |
+| 136 | string | Empty the dustbin every N cleanings | `0`–`3` |
+| 137 | bool | Suction boost | |
+| 138 | bool | Mop attached | |
+| 139 | bool | Y-shaped mopping | |
+| 141 | bool | Only mop; the app offers it only with the mop attached | |
+| 144 | bool | Suction and water level per room | |
+| 151 | bool | Resume after recharging (by its name, `break_clean`) | |
 
 A typical room-clean cycle on DP105: `selectroom` → `tocharge` → `dustcenterworking` (dock empties the dustbin) → `chargring` → `fullcharge`.
 
@@ -35,7 +47,6 @@ Notes:
 
 - tinytuya reports an `Unexpected Payload from Device` (error 904) roughly every 30 s. It is harmless and ignored.
 - The robot accepts more than one local connection at a time.
-- "Find robot" in the vendor app produces no local DP; locate is not supported.
 
 ## Room cleaning (DP127)
 

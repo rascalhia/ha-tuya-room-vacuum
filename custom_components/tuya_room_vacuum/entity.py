@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 
 from . import TuyaRoomVacuumConfigEntry, signal_update
-from .client import TuyaVacuumClient
+from .client import DeviceError, TuyaVacuumClient
 from .const import (
     CONF_DEVICE_ID,
     CONF_MAP_ID,
     CONF_MODEL,
     CONF_SEGMENT_NAMES,
     DOMAIN,
-    DP_ROOM_COUNT,
 )
 from .map_manager import MapManager
 
@@ -79,17 +81,19 @@ class TuyaRoomVacuumEntity(Entity):
         return int(value) if value not in (None, "") else None
 
     def segment_names(self) -> dict[int, str]:
-        """Rooms 1..N (N from DP114 and the map) with names from the options."""
+        """Rooms from the options and the map, with the names from the options."""
         names = parse_segment_names(self._entry.options.get(CONF_SEGMENT_NAMES))
-        try:
-            count = int(self.client.get(DP_ROOM_COUNT) or 0)
-        except (TypeError, ValueError):
-            count = 0
-        ids = set(range(1, count + 1)) | set(names)
+        ids = set(names)
         layout = self.map_manager.layout
         if layout is not None:
             ids |= set(layout.rooms)
         return {i: names.get(i, f"Room {i}") for i in sorted(ids)}
+
+    def _send(self, dps: dict[int, Any]) -> None:
+        try:
+            self.client.send(dps)
+        except DeviceError as err:
+            raise HomeAssistantError(f"Vacuum unavailable: {err}") from err
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(

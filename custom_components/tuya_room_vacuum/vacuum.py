@@ -15,12 +15,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import TuyaRoomVacuumConfigEntry
-from .client import DeviceError
 from .const import (
     DP_COMMAND,
+    DP_LOCATE,
     DP_PAUSE,
-    DP_ROOM_COUNT,
     DP_STATUS,
+    DP_SUCTION,
     DP_SWITCH_CHARGE,
     DP_SWITCH_GO,
     STATUS_DOCKED,
@@ -28,6 +28,7 @@ from .const import (
     STATUS_IDLE,
     STATUS_PAUSED,
     STATUS_RETURNING,
+    SUCTION_LEVELS,
 )
 from .entity import TuyaRoomVacuumEntity
 from .protocol import build_room_clean
@@ -46,6 +47,7 @@ async def async_setup_entry(
 CLEANING_DETAIL = {
     "selectroom": "segment_cleaning",
     "zone": "zoned_cleaning",
+    "areaing": "zoned_cleaning",
     "pose": "spot",
 }
 CHARGING = {"chargring", "charging"}
@@ -72,7 +74,10 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
         | VacuumEntityFeature.RETURN_HOME
         | VacuumEntityFeature.SEND_COMMAND
         | VacuumEntityFeature.CLEAN_AREA
+        | VacuumEntityFeature.FAN_SPEED
+        | VacuumEntityFeature.LOCATE
     )
+    _attr_fan_speed_list = SUCTION_LEVELS
 
     def __init__(self, entry: TuyaRoomVacuumConfigEntry) -> None:
         super().__init__(entry)
@@ -101,6 +106,10 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
         return VacuumActivity.IDLE
 
     @property
+    def fan_speed(self) -> str | None:
+        return self.client.get(DP_SUCTION)
+
+    @property
     def _card_status(self) -> str | None:
         activity = self.activity
         if activity is None:
@@ -124,12 +133,6 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
 
     # ---- commands -------------------------------------------------------
 
-    def _send(self, dps: dict[int, Any]) -> None:
-        try:
-            self.client.send(dps)
-        except DeviceError as err:
-            raise HomeAssistantError(f"Vacuum unavailable: {err}") from err
-
     async def async_start(self) -> None:
         self._send({DP_SWITCH_GO: True})
 
@@ -141,6 +144,14 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
 
     async def async_return_to_base(self, **kwargs: Any) -> None:
         self._send({DP_SWITCH_CHARGE: True})
+
+    async def async_locate(self, **kwargs: Any) -> None:
+        self._send({DP_LOCATE: True})
+
+    async def async_set_fan_speed(self, fan_speed: str, **kwargs: Any) -> None:
+        if fan_speed not in SUCTION_LEVELS:
+            raise HomeAssistantError(f"Unknown suction level: {fan_speed}")
+        self._send({DP_SUCTION: fan_speed})
 
     async def async_send_command(
         self, command: str, params: dict[str, Any] | list[Any] | None = None, **kwargs: Any
@@ -189,12 +200,12 @@ class TuyaRoomVacuum(TuyaRoomVacuumEntity, StateVacuumEntity):
         super()._handle_update()
         if not self.available or self.map_id is None or self.registry_entry is None:
             return
-        if not self.client.get(DP_ROOM_COUNT):
-            return  # room count not known yet: avoid false alarms
         last_seen = self.last_seen_segments
         if last_seen is None:
             return
         current = frozenset(segment_id(self.map_id, r) for r in self.segment_names())
+        if not current:
+            return  # no names and no map yet: avoid false alarms
         if current != {s.id for s in last_seen}:
             if current != self._issue_for:
                 self._issue_for = current
