@@ -25,6 +25,7 @@ A maioria das integrações Tuya só oferece iniciar, parar e voltar à base nes
 - **Limpeza por cômodo** pelas áreas do Home Assistant ou com um botão por cômodo
 - **Mapa ao vivo** (opcional) com cômodos coloridos, zonas proibidas, base, trajeto e posição do robô
 - Data da **última limpeza** de cada cômodo, para usar em automações
+- Controle de **sucção, nível de água e só passar pano**
 - **Status detalhado**: limpando cômodo, voltando à base, esvaziando reservatório, carregando, erro…
 - Bateria, tarefa atual, totais acumulados e vida útil restante das escovas e do filtro
 - **Controle local**: a nuvem da Tuya é opcional e só serve para baixar o mapa
@@ -304,8 +305,6 @@ shortcuts:
     icon: mdi:shower
 ```
 
-O botão de **localizar** do card mostra um erro, porque a integração não tem essa função.
-
 </details>
 
 ### Comandos extras
@@ -344,7 +343,7 @@ data:
 
 | Entidade | O que mostra ou faz |
 |---|---|
-| Aspirador | Iniciar, pausar, parar, voltar à base e limpar por área |
+| Aspirador | Iniciar, pausar, parar, voltar à base, localizar, sucção e limpar por área |
 | Limpar *cômodo* (botão) | Limpa só aquele cômodo |
 | Atualizar mapa (botão) | Baixa o mapa de novo; precisa das credenciais da nuvem |
 | Mapa (câmera) | Cômodos, zonas proibidas, base, trajeto e posição; precisa do mapa baixado |
@@ -353,7 +352,9 @@ data:
 | Área total, Tempo total, Total de limpezas | Totais acumulados |
 | Última limpeza: *cômodo* | Quando o cômodo foi limpo pela última vez |
 | Escova lateral, Escova principal, Filtro | Vida útil restante em %, com base em 200, 300 e 150 horas |
-| Sucção, Nível de água | Ajuste atual, somente leitura |
+| Sucção, Nível de água (seletores) | Mudam a sucção (Silenciosa, Padrão, Forte, Máxima) e o nível de água (Baixo, Médio, Alto). Os sensores com os mesmos nomes mostram o valor bruto |
+| Só passar pano (interruptor) | Passa pano sem aspirar, na casa toda ou por cômodo; só fica disponível com o pano instalado |
+| Pano instalado | Se o pano está no robô |
 | Código de erro, Último evento | Códigos brutos do robô, para diagnóstico |
 
 ### Como a "Última limpeza" é atualizada
@@ -393,8 +394,7 @@ Não resolveu? [Abra uma issue](https://github.com/rascalhia/ha-tuya-room-vacuum
 
 ## Limitações conhecidas
 
-- **Localizar** não funciona: o robô não oferece essa função na rede local.
-- **Sucção e nível de água** são somente leitura por enquanto.
+- **Só aspirar** exige retirar o pano: o robô não tem opção para desligar a água.
 - Mapas no formato **binário** da Tuya não são aceitos, só JSON.
 - O robô pode **congelar ou parar de informar o status** com a internet bloqueada ([detalhes](#bloqueio-da-internet-do-robô)).
 - **Remapear a casa** no app muda os números dos cômodos, então é preciso revisar os nomes e as áreas.

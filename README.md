@@ -25,6 +25,7 @@ Most Tuya integrations only offer start, stop and dock for these robots, and cho
 - **Room cleaning** by Home Assistant area, or with one button per room
 - **Live map** (optional) with coloured rooms, no-go zones, dock, path and robot position
 - **Last cleaned** date per room, for automations
+- **Suction, water level and mop-only** control
 - **Detailed status**: cleaning rooms, returning, emptying dustbin, charging, error…
 - Battery, current task and lifetime totals, and remaining life of brushes and filter
 - **Local control**: the Tuya cloud is optional and only used to download the map
@@ -304,8 +305,6 @@ shortcuts:
     icon: mdi:shower
 ```
 
-The card's **locate** button shows an error, because this integration does not support locate.
-
 </details>
 
 ### Extra commands
@@ -344,7 +343,7 @@ data:
 
 | Entity | What it shows or does |
 |---|---|
-| Vacuum | Start, pause, stop, return to dock and clean by area |
+| Vacuum | Start, pause, stop, return to dock, locate, suction and clean by area |
 | Clean *room* (button) | Cleans only that room |
 | Refresh map (button) | Downloads the map again; needs the cloud credentials |
 | Map (camera) | Rooms, no-go zones, dock, path and position; needs the downloaded map |
@@ -353,7 +352,9 @@ data:
 | Total cleaned area, Total cleaning time, Total cleanings | Lifetime totals |
 | Last cleaned: *room* | When the room was last cleaned |
 | Side brush, Main brush, Filter | Remaining life in %, based on 200, 300 and 150 hours |
-| Suction, Water level | Current setting, read-only |
+| Suction, Water level (selects) | Change the suction (Quiet, Standard, Power, Max) and the water level (Low, Medium, High). Sensors with the same names show the raw value |
+| Only mop (switch) | Mops without vacuuming, in whole-home and room cleaning; available only with the mop attached |
+| Mop attached | Whether the mop is on the robot |
 | Error code, Last event | Raw codes from the robot, for diagnostics |
 
 ### How "Last cleaned" is updated
@@ -393,8 +394,7 @@ Still stuck? [Open an issue](https://github.com/rascalhia/ha-tuya-room-vacuum/is
 
 ## Known limitations
 
-- **Locate** is not supported: the robot does not offer it on the local network.
-- **Suction and water level** are read-only for now.
+- **Vacuuming without mopping** needs the mop removed: the robot has no option to turn the water off.
 - Maps in Tuya's **binary** format are not supported, only JSON.
 - The robot can **freeze or stop reporting its status** while blocked from the internet ([details](#blocking-the-robots-internet-access)).
 - **Mapping the home again** in the app changes the room numbers, so names and areas must be reviewed.
